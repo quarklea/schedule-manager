@@ -104,22 +104,7 @@ function nextMonth(): void {
 
 function selectDate(date: string): void {
   state.selectedDate = date;
-  const [y, m] = date.split('-').map(Number);
-  if (y !== state.year || m - 1 !== state.month) {
-    state.year = y;
-    state.month = m - 1;
-  }
-  // Save scroll position before re-render
-  const container = document.getElementById('calendar-container');
-  const scrollTop = container?.scrollTop ?? 0;
   render();
-  // Restore scroll position after re-render
-  requestAnimationFrame(() => {
-    const newContainer = document.getElementById('calendar-container');
-    if (newContainer) {
-      newContainer.scrollTop = scrollTop;
-    }
-  });
 }
 
 // --- Event CRUD ---

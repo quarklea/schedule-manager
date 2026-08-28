@@ -22,7 +22,7 @@ export function renderCalendar(year: number, month: number, selectedDate: string
 
   return `
     <div class="flex flex-col h-full min-w-0 bg-[#1a1816]">
-      <div id="calendar-container" class="flex-1 overflow-y-auto custom-scrollbar">
+      <div id="calendar-container" class="flex-1 overflow-y-auto custom-scrollbar" style="touch-action: none; overscroll-behavior: none;">
         ${monthsHTML}
       </div>
     </div>
