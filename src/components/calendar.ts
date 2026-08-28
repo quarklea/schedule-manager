@@ -1,12 +1,12 @@
 import { getWeekdayLabels, getMonthName, formatDateStr, getDaysInMonth, getFirstDayOfWeek } from '../utils';
-import { getDatesWithEvents, getEventsByDate } from '../storage';
+import { getEventCountByDate, getEventsByDate } from '../storage';
 
 export function renderCalendar(year: number, month: number, selectedDate: string): string {
   const weekdays = getWeekdayLabels();
   const daysInMonth = getDaysInMonth(year, month);
   const firstDay = getFirstDayOfWeek(year, month);
   const prevMonthDays = getDaysInMonth(year, month - 1);
-  const datesWithEvents = getDatesWithEvents(year, month);
+  const eventCounts = getEventCountByDate(year, month);
 
   const now = new Date();
   const todayStr = formatDateStr(now.getFullYear(), now.getMonth(), now.getDate());
@@ -26,18 +26,18 @@ export function renderCalendar(year: number, month: number, selectedDate: string
     const day = prevMonthDays - i;
     const dateStr = formatDateStr(year, month - 1, day);
     const rowIdx = Math.floor(colIndex / 7);
-    cells += buildDayCell(day, dateStr, true, false, false, false, colIndex % 7, rowIdx === currentWeekRow);
+    cells += buildDayCell(day, dateStr, true, 0, false, false, colIndex % 7, rowIdx === currentWeekRow);
     colIndex++;
   }
 
   // Current month days
   for (let day = 1; day <= daysInMonth; day++) {
     const dateStr = formatDateStr(year, month, day);
-    const hasEvents = datesWithEvents.has(dateStr);
+    const count = eventCounts.get(dateStr) ?? 0;
     const isSelected = dateStr === selectedDate;
     const isTodayCell = dateStr === todayStr;
     const rowIdx = Math.floor(colIndex / 7);
-    cells += buildDayCell(day, dateStr, false, hasEvents, isSelected, isTodayCell, colIndex % 7, rowIdx === currentWeekRow);
+    cells += buildDayCell(day, dateStr, false, count, isSelected, isTodayCell, colIndex % 7, rowIdx === currentWeekRow);
     colIndex++;
   }
 
@@ -47,7 +47,7 @@ export function renderCalendar(year: number, month: number, selectedDate: string
   for (let day = 1; day <= remaining; day++) {
     const dateStr = formatDateStr(year, month + 1, day);
     const rowIdx = Math.floor(colIndex / 7);
-    cells += buildDayCell(day, dateStr, true, false, false, false, colIndex % 7, rowIdx === currentWeekRow);
+    cells += buildDayCell(day, dateStr, true, 0, false, false, colIndex % 7, rowIdx === currentWeekRow);
     colIndex++;
   }
 
@@ -87,7 +87,7 @@ function buildDayCell(
   day: number,
   dateStr: string,
   isOtherMonth: boolean,
-  hasEvents: boolean,
+  eventCount: number,
   isSelected: boolean,
   isTodayCell: boolean,
   colIndex: number,
@@ -108,11 +108,13 @@ function buildDayCell(
     state = 'text-morandi-muted hover:bg-morandi-surface/50';
   }
 
-  const dot = hasEvents && !isOtherMonth
-    ? '<div class="w-1.5 h-1.5 rounded-full bg-morandi-rose mt-0.5"></div>'
-    : '<div class="h-2"></div>';
+  const maxDots = 4;
+  const dotCount = Math.min(eventCount, maxDots);
+  const dots = !isOtherMonth && dotCount > 0
+    ? `<div class="flex gap-0.5 mt-0.5">${Array.from({ length: dotCount }, () => '<div class="w-1 h-1 rounded-full bg-morandi-rose"></div>').join('')}</div>`
+    : '<div class="h-1.5"></div>';
 
-  return `<div class="${base} ${state}" data-date="${dateStr}"><span class="text-sm font-medium leading-none">${day}</span>${dot}</div>`;
+  return `<div class="${base} ${state}" data-date="${dateStr}"><span class="text-sm font-medium leading-none">${day}</span>${dots}</div>`;
 }
 
 export function renderEventList(selectedDate: string): string {

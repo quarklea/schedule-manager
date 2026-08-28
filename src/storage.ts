@@ -48,15 +48,15 @@ export function toggleEvent(id: string): void {
   }
 }
 
-export function getDatesWithEvents(year: number, month: number): Set<string> {
+export function getEventCountByDate(year: number, month: number): Map<string, number> {
   const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
-  const dates = new Set<string>();
+  const counts = new Map<string, number>();
   for (const e of getEvents()) {
     if (e.date.startsWith(prefix)) {
-      dates.add(e.date);
+      counts.set(e.date, (counts.get(e.date) ?? 0) + 1);
     }
   }
-  return dates;
+  return counts;
 }
 
 export function generateId(): string {
