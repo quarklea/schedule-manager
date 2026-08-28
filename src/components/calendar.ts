@@ -175,15 +175,19 @@ export function renderEventList(selectedDate: string): string {
           <h3 class="text-sm font-semibold text-morandi-text">${dateDisplay}</h3>
           <p class="text-xs text-morandi-dim mt-0.5">${events.length} 项日程</p>
         </div>
-        <button id="add-event-btn" class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-morandi-rose bg-morandi-rose/10 hover:bg-morandi-rose/20 rounded-lg transition-colors duration-200">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
-          </svg>
-          添加
-        </button>
       </div>
       <div class="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar">
         ${eventCards}
+      </div>
+      <div class="px-3 py-2.5 border-t border-morandi-border/40">
+        <form id="event-form" class="flex gap-2">
+          <input type="text" id="event-input"
+            class="flex-1 px-2.5 py-1.5 text-sm bg-morandi-surface/40 border border-morandi-border/40 rounded-lg text-morandi-text placeholder-morandi-dim focus:outline-none focus:border-morandi-rose/50 transition-colors duration-200"
+            placeholder="添加日程..." />
+          <button type="submit" class="px-3 py-1.5 text-sm font-medium text-morandi-rose bg-morandi-rose/10 hover:bg-morandi-rose/20 rounded-lg transition-colors duration-200">
+            添加
+          </button>
+        </form>
       </div>
     </div>
   `;
@@ -254,13 +258,21 @@ export function bindCalendarEvents(
 }
 
 export function bindEventListEvents(
-  onAdd: () => void,
+  onAdd: (title: string) => void,
   onToggle: (id: string) => void,
   onEdit: (id: string) => void,
   onDelete: (id: string) => void,
   onDragStartEvent?: (eventId: string) => void,
 ): void {
-  document.getElementById('add-event-btn')?.addEventListener('click', onAdd);
+  const form = document.getElementById('event-form') as HTMLFormElement | null;
+  const input = document.getElementById('event-input') as HTMLInputElement | null;
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = input?.value.trim();
+    if (!title) return;
+    onAdd(title);
+    if (input) input.value = '';
+  });
   document.querySelectorAll('.toggle-event').forEach((el) => {
     el.addEventListener('click', () => {
       const id = (el as HTMLElement).dataset.id;

@@ -63,7 +63,7 @@ function render(): void {
 
   bindHeaderEvents(goCalendar, goStats);
   bindCalendarEvents(prevMonth, nextMonth, selectDate, handleDropTodo, handleDropEvent);
-  bindEventListEvents(openAddModal, handleToggle, handleEdit, handleDelete, handleEventToTodo);
+  bindEventListEvents(handleAddEvent, handleToggle, handleEdit, handleDelete, handleEventToTodo);
   bindTodoEvents(handleAddTodo, handleToggleTodo, handleDeleteTodo);
   bindTodoDropZone(handleDropEventToTodo);
 
@@ -113,9 +113,15 @@ function selectDate(date: string): void {
 }
 
 // --- Event CRUD ---
-function openAddModal(): void {
-  state.editingEvent = null;
-  state.showModal = true;
+function handleAddEvent(title: string): void {
+  addEvent({
+    id: generateId(),
+    date: state.selectedDate,
+    title,
+    time: '',
+    description: '',
+    completed: false,
+  });
   render();
 }
 
