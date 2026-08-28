@@ -143,6 +143,7 @@ function buildDayCell(
     cellBg = 'bg-morandi-rose/20';
   }
 
+  // Always render dots container with dedicated class for reliable querying
   let dotsHTML = '';
   if (eventCount > 0) {
     const maxDots = Math.min(eventCount, 25);
@@ -150,7 +151,9 @@ function buildDayCell(
     for (let i = 0; i < maxDots; i++) {
       dotItems.push(`<div class="w-1 h-1 rounded-full bg-morandi-accent"></div>`);
     }
-    dotsHTML = `<div class="grid grid-cols-5 gap-1 w-10 mt-0.5">${dotItems.join('')}</div>`;
+    dotsHTML = `<div class="dots-grid grid grid-cols-5 gap-1 w-10 mt-0.5">${dotItems.join('')}</div>`;
+  } else {
+    dotsHTML = `<div class="dots-grid grid grid-cols-5 gap-1 w-10 mt-0.5 hidden"></div>`;
   }
 
   return `
@@ -346,20 +349,16 @@ export function updateCalendarDots(): void {
     const date = el.dataset.date;
     if (!date) return;
     const count = eventCounts.get(date) || 0;
-    let dotsContainer = el.querySelector('.grid.grid-cols-5') as HTMLElement | null;
+    const dotsContainer = el.querySelector('.dots-grid') as HTMLElement | null;
+    if (!dotsContainer) return;
 
     if (count === 0) {
-      if (dotsContainer) dotsContainer.remove();
+      dotsContainer.innerHTML = '';
+      dotsContainer.classList.add('hidden');
       return;
     }
 
-    // Create dots container if it doesn't exist
-    if (!dotsContainer) {
-      dotsContainer = document.createElement('div');
-      dotsContainer.className = 'grid grid-cols-5 gap-1 w-10 mt-0.5';
-      el.appendChild(dotsContainer);
-    }
-
+    dotsContainer.classList.remove('hidden');
     const maxDots = Math.min(count, 25);
     const dotItems: string[] = [];
     for (let i = 0; i < maxDots; i++) {
