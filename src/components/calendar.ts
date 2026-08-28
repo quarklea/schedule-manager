@@ -73,10 +73,10 @@ export function renderCalendar(year: number, month: number, selectedDate: string
           </svg>
         </button>
       </div>
-      <div class="grid grid-cols-7 border-b border-gray-800/40 px-2">
+      <div class="grid grid-cols-7 border-b border-gray-800/40 px-1">
         ${weekdayHeader}
       </div>
-      <div id="calendar-grid" class="grid grid-cols-7 flex-1 auto-rows-fr">
+      <div id="calendar-grid" class="grid grid-cols-7 flex-1 auto-rows-fr px-1">
         ${cells}
       </div>
     </div>
@@ -95,7 +95,7 @@ function buildDayCell(
 ): string {
   const colBg = colIndex % 2 === 1 ? 'bg-white/[0.02]' : '';
   const weekBg = isCurrentWeek ? 'bg-indigo-500/[0.06]' : '';
-  const base = `calendar-day flex flex-col items-center justify-center py-2.5 rounded-lg cursor-pointer transition-all duration-200 relative mx-0.5 ${colBg} ${weekBg}`;
+  const base = `calendar-day flex flex-col items-center justify-center py-2.5 cursor-pointer transition-all duration-200 relative ${colBg} ${weekBg}`;
 
   let state = '';
   if (isOtherMonth) {
