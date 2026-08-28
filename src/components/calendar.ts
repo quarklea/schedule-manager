@@ -1,5 +1,6 @@
 import { getWeekdayLabels, getMonthName, formatDateStr, getDaysInMonth, getFirstDayOfWeek } from '../utils';
 import { getEventCountByDate, getEventsByDate } from '../storage';
+import type { ScheduleEvent } from '../types';
 
 function renderSingleMonth(
   year: number,
@@ -164,7 +165,7 @@ function buildDayCell(
 
 export function renderEventList(selectedDate: string): string {
   const events = getEventsByDate(selectedDate);
-  events.sort((a, b) => a.time.localeCompare(b.time));
+  events.sort((a: ScheduleEvent, b: ScheduleEvent) => a.time.localeCompare(b.time));
 
   const dateDisplay = formatSelectedDate(selectedDate);
 
@@ -177,7 +178,7 @@ export function renderEventList(selectedDate: string): string {
        </div>`
     : events
         .map(
-          (e) => `
+          (e: ScheduleEvent) => `
         <div class="schedule-event group flex items-center gap-3 px-3 py-2.5 rounded-lg bg-morandi-surface/40 hover:bg-morandi-surface/70 transition-colors duration-200 cursor-grab active:cursor-grabbing" draggable="true" data-event-id="${e.id}">
           <button class="toggle-event flex-shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors duration-200 ${
             e.completed
