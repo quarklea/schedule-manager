@@ -58,8 +58,25 @@ export function renderCalendar(year: number, month: number, selectedDate: string
     })
     .join('');
 
+  // Month-based background color
+  const monthColors = [
+    'bg-[#2a2725]', // 1月 - 暖灰棕
+    'bg-[#2b2826]', // 2月 - 微暖
+    'bg-[#29272a]', // 3月 - 微紫灰
+    'bg-[#2a2825]', // 4月 - 暖橄榄
+    'bg-[#282a27]', // 5月 - 微绿灰
+    'bg-[#2a2725]', // 6月 - 暖灰棕
+    'bg-[#2b2826]', // 7月 - 微暖
+    'bg-[#29272a]', // 8月 - 微紫灰
+    'bg-[#2a2825]', // 9月 - 暖橄榄
+    'bg-[#282a27]', // 10月 - 微绿灰
+    'bg-[#2a2725]', // 11月 - 暖灰棕
+    'bg-[#2b2826]', // 12月 - 微暖
+  ];
+  const monthBg = monthColors[month] || 'bg-[#2a2725]';
+
   return `
-    <div class="flex flex-col h-full min-w-0">
+    <div id="calendar-container" class="flex flex-col h-full min-w-0 ${monthBg} transition-colors duration-500">
       <div id="cal-header" class="flex items-center justify-between px-5 py-4">
         <button id="prev-month" class="p-2 rounded-lg text-morandi-dim hover:text-morandi-muted hover:bg-morandi-surface/60 transition-colors duration-200">
           <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -216,9 +233,9 @@ export function bindCalendarEvents(
   document.getElementById('prev-month')?.addEventListener('click', onPrevMonth);
   document.getElementById('next-month')?.addEventListener('click', onNextMonth);
 
-  // Mouse wheel to switch months
-  const calHeader = document.getElementById('cal-header');
-  calHeader?.addEventListener('wheel', (e: Event) => {
+  // Mouse wheel to switch months (entire calendar area)
+  const calendarContainer = document.getElementById('calendar-container');
+  calendarContainer?.addEventListener('wheel', (e: Event) => {
     e.preventDefault();
     const we = e as WheelEvent;
     if (we.deltaY > 0) {
