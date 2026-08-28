@@ -1,5 +1,5 @@
 import { getWeekdayLabels, getMonthName, formatDateStr, getDaysInMonth, getFirstDayOfWeek } from '../utils';
-import { getEventCountByDate, getEventsByDate } from '../storage';
+import { getEventCountByDate, getEventsByDate, getEvents } from '../storage';
 import type { ScheduleEvent } from '../types';
 
 const MONTHS_TO_SHOW = 6;
@@ -194,6 +194,40 @@ export function bindCalendarEvents(
     el.addEventListener('dragend', () => {
       el.classList.remove('opacity-40');
     });
+  });
+}
+
+export function updateCalendarDots(): void {
+  // Get all events and count by date
+  const allEvents = getEvents();
+  const eventCounts = new Map<string, number>();
+  for (const e of allEvents) {
+    eventCounts.set(e.date, (eventCounts.get(e.date) ?? 0) + 1);
+  }
+  document.querySelectorAll('.cal-day-cell').forEach((cell) => {
+    const el = cell as HTMLElement;
+    const dateStr = el.dataset.date;
+    if (!dateStr) return;
+    const count = eventCounts.get(dateStr) || 0;
+    // Update dots
+    const existingDots = el.querySelector('.event-dots');
+    if (count > 0) {
+      const dots = Array.from({ length: Math.min(count, 25) }, () =>
+        `<span class="w-1 h-1 rounded-full bg-morandi-rose inline-block"></span>`
+      ).join('');
+      if (existingDots) {
+        existingDots.innerHTML = dots;
+      } else {
+        const dotsDiv = document.createElement('div');
+        dotsDiv.className = 'event-dots flex flex-wrap justify-center gap-1 w-10';
+        dotsDiv.innerHTML = dots;
+        el.appendChild(dotsDiv);
+      }
+    } else {
+      if (existingDots) {
+        existingDots.remove();
+      }
+    }
   });
 }
 

@@ -2,7 +2,7 @@ import type { ScheduleEvent, ViewMode } from './types';
 import { getEventsByDate, addEvent, updateEvent, deleteEvent, toggleEvent, generateId, addTodo, toggleTodo, deleteTodo, getTodos, moveEvent } from './storage';
 import { getTodayStr } from './utils';
 import { renderHeader, bindHeaderEvents } from './components/header';
-import { renderCalendar, renderEventList, bindCalendarEvents, bindEventListEvents } from './components/calendar';
+import { renderCalendar, renderEventList, bindCalendarEvents, bindEventListEvents, updateCalendarDots } from './components/calendar';
 import { renderModal, bindModalEvents } from './components/modal';
 import { renderStats, bindStatsEvents } from './components/stats';
 import { renderTodoPanel, bindTodoEvents, bindTodoDropZone } from './components/todo';
@@ -218,6 +218,8 @@ function handleDropEvent(date: string, eventId: string): void {
         cell.classList.remove('selected');
       }
     });
+    // Update calendar dots
+    updateCalendarDots();
     // Re-render event list panel only
     const eventListPanel = document.getElementById('event-list-panel');
     if (eventListPanel) {
@@ -244,6 +246,8 @@ function handleDropEventToTodo(eventId: string): void {
     const calendarContainer = document.getElementById('calendar-container');
     if (calendarContainer) {
       const scrollTop = calendarContainer.scrollTop;
+      // Update calendar dots
+      updateCalendarDots();
       const eventListPanel = document.getElementById('event-list-panel');
       if (eventListPanel) {
         eventListPanel.innerHTML = renderEventList(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
@@ -297,6 +301,8 @@ function handleDropTodo(_e: DragEvent, date: string, todoId: string): void {
         cell.classList.remove('selected');
       }
     });
+    // Update calendar dots
+    updateCalendarDots();
     const eventListPanel = document.getElementById('event-list-panel');
     if (eventListPanel) {
       eventListPanel.innerHTML = renderEventList(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
