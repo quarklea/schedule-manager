@@ -126,7 +126,7 @@ function buildDayCell(
   ).join('');
 
   return `
-    <div class="cal-day-cell relative flex flex-col items-center justify-center min-h-[52px] cursor-pointer transition-colors duration-200 hover:bg-white/[0.04] ${colBg} ${todayBg} ${selectedClass}"
+    <div class="cal-day-cell relative flex flex-col items-center justify-center min-h-[52px] cursor-pointer hover:bg-white/[0.04] ${colBg} ${todayBg} ${selectedClass}"
          data-date="${dateStr}" draggable="false">
       <span class="absolute top-1 left-1.5 text-sm ${dimClass} ${todayClass}">${day}</span>
       ${eventCount > 0 ? `<div class="flex flex-wrap justify-center gap-1 w-10">${dots}</div>` : ''}
