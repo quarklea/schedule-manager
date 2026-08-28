@@ -198,8 +198,12 @@ export function bindCalendarEvents(
 
   // Infinite scroll: load more months when scrolling near edges
   let isLoading = false;
+  let scrollTimer: ReturnType<typeof setTimeout> | null = null;
   container.addEventListener('scroll', () => {
     if (isLoading) return;
+    if (scrollTimer) return;
+    scrollTimer = setTimeout(() => { scrollTimer = null; }, 50);
+
     const scrollTop = container.scrollTop;
     const scrollHeight = container.scrollHeight;
     const clientHeight = container.clientHeight;
@@ -209,10 +213,9 @@ export function bindCalendarEvents(
       isLoading = true;
       const prevHeight = container.scrollHeight;
       loadPreviousMonth(container, selectedDate, todayStr(), getWeekdayLabels());
-      // Adjust scroll to keep position stable
       const newHeight = container.scrollHeight;
       container.scrollTop = scrollTop + (newHeight - prevHeight);
-      requestAnimationFrame(() => { isLoading = false; });
+      setTimeout(() => { isLoading = false; }, 80);
     }
 
     // Check if scrolled near bottom (load next month)
@@ -221,9 +224,8 @@ export function bindCalendarEvents(
       const firstBlock = container.querySelector('.month-block') as HTMLElement;
       const firstBlockHeight = firstBlock ? firstBlock.offsetHeight : 0;
       loadNextMonth(container, selectedDate, todayStr(), getWeekdayLabels());
-      // Adjust scroll position since first block was removed
       container.scrollTop = Math.max(0, scrollTop - firstBlockHeight);
-      setTimeout(() => { isLoading = false; }, 100);
+      setTimeout(() => { isLoading = false; }, 80);
     }
   });
 
