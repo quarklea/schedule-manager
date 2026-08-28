@@ -131,21 +131,15 @@ export function renderEventList(selectedDate: string): string {
     : events
         .map(
           (e) => `
-        <div class="group flex items-start gap-3 p-3 rounded-lg bg-morandi-surface/40 hover:bg-morandi-surface/70 transition-colors duration-200">
-          <button class="toggle-event mt-0.5 flex-shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors duration-200 ${
+        <div class="group flex items-center gap-3 px-3 py-2.5 rounded-lg bg-morandi-surface/40 hover:bg-morandi-surface/70 transition-colors duration-200">
+          <button class="toggle-event flex-shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors duration-200 ${
             e.completed
               ? 'bg-morandi-sage/20 border-morandi-sage text-morandi-sage'
               : 'border-morandi-border hover:border-morandi-rose'
           }" data-id="${e.id}">
             ${e.completed ? '<svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
           </button>
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-2">
-              <h4 class="text-sm font-medium text-morandi-text truncate ${e.completed ? 'line-through text-morandi-dim' : ''}">${escapeHtml(e.title)}</h4>
-              <span class="text-xs text-morandi-dim font-mono flex-shrink-0">${e.time}</span>
-            </div>
-            ${e.description ? `<p class="text-xs text-morandi-dim mt-1 line-clamp-2 ${e.completed ? 'line-through' : ''}">${escapeHtml(e.description)}</p>` : ''}
-          </div>
+          <span class="flex-1 text-sm text-morandi-text truncate ${e.completed ? 'line-through text-morandi-dim' : ''}">${escapeHtml(e.title)}</span>
           <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex-shrink-0">
             <button class="edit-event p-1.5 rounded-md text-morandi-dim hover:text-morandi-rose hover:bg-morandi-surface transition-colors duration-200" data-id="${e.id}">
               <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
