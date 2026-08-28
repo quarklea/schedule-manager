@@ -198,20 +198,28 @@ function closeModal(): void {
 }
 
 // --- Todo ---
+function refreshTodoPanel(): void {
+  const todoPanel = document.getElementById('todo-panel');
+  if (!todoPanel) return;
+  todoPanel.innerHTML = renderTodoPanel();
+  bindTodoEvents(handleAddTodo, handleToggleTodo, handleDeleteTodo);
+  bindTodoDropZone(handleDropEventToTodo);
+}
+
 function handleAddTodo(title: string): void {
   addTodo(title);
-  render();
+  refreshTodoPanel();
 }
 
 function handleToggleTodo(id: string): void {
   toggleTodo(id);
-  render();
+  refreshTodoPanel();
 }
 
 function handleDeleteTodo(id: string): void {
   if (!confirm('确定要删除这条待办吗？')) return;
   deleteTodo(id);
-  render();
+  refreshTodoPanel();
 }
 
 function handleDropEvent(date: string, eventId: string): void {
