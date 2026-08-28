@@ -3,21 +3,21 @@ import { getEventCountByDate, getEventsByDate, getEvents } from '../storage';
 import type { ScheduleEvent } from '../types';
 
 const MONTHS_TO_SHOW = 60;
+const START_YEAR = 2026;
+const START_MONTH = 7; // August (0-indexed)
 
 export function renderCalendar(year: number, month: number, selectedDate: string): string {
   const now = new Date();
   const todayStr = formatDateStr(now.getFullYear(), now.getMonth(), now.getDate());
   const weekdays = getWeekdayLabels();
 
-  // Show 60 months (5 years): 30 before current, current, 29 after
-  const startYear = month - 30 < 0 ? year - 1 + Math.floor((month - 30 + 12) / 12) : year + Math.floor((month - 30) / 12);
-  const startMonth = ((month - 30) % 12 + 12) % 12;
-
+  // Show 60 months (5 years) starting from August 2026
   let monthsHTML = '';
   for (let i = 0; i < MONTHS_TO_SHOW; i++) {
-    const m = (startMonth + i) % 12;
-    const y = startYear + Math.floor((startMonth + i) / 12);
-    monthsHTML += renderMonthBlock(y, m, selectedDate, todayStr, weekdays, i === 30);
+    const m = (START_MONTH + i) % 12;
+    const y = START_YEAR + Math.floor((START_MONTH + i) / 12);
+    const isCurrentMonth = (y === year && m === month);
+    monthsHTML += renderMonthBlock(y, m, selectedDate, todayStr, weekdays, isCurrentMonth);
   }
 
   return `
