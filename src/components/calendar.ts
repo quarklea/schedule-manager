@@ -112,8 +112,8 @@ function buildDayCell(
   const dotCount = Math.min(eventCount, maxDots);
   let dotsHtml = '';
   if (!isOtherMonth && dotCount > 0) {
-    const dot = '<div class="w-0.5 h-0.5 rounded-full bg-morandi-rose"></div>';
-    dotsHtml = '<div class="grid grid-cols-5 gap-px mt-0.5 w-5">' + dot.repeat(dotCount) + '</div>';
+    const dot = '<div class="w-1 h-1 rounded-full bg-morandi-rose"></div>';
+    dotsHtml = '<div class="grid grid-cols-5 gap-px mt-0.5 w-7">' + dot.repeat(dotCount) + '</div>';
   } else {
     dotsHtml = '<div class="h-1.5"></div>';
   }
