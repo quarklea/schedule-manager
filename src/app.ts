@@ -49,7 +49,7 @@ function render(): void {
           <div class="h-1/2 min-h-0 border-b border-morandi-border">
             ${renderCalendar(state.year, state.month, state.selectedDate)}
           </div>
-          <div class="h-1/2 min-h-0">
+          <div id="event-list-panel" class="h-1/2 min-h-0">
             ${renderEventList(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo)}
           </div>
         </div>
@@ -104,7 +104,22 @@ function nextMonth(): void {
 
 function selectDate(date: string): void {
   state.selectedDate = date;
-  render();
+  // Only update selected styling, don't re-render entire DOM
+  const cells = document.querySelectorAll('.cal-day-cell');
+  cells.forEach(cell => {
+    const cellDate = cell.getAttribute('data-date');
+    if (cellDate === date) {
+      cell.classList.add('selected');
+    } else {
+      cell.classList.remove('selected');
+    }
+  });
+  // Re-render only the event list panel
+  const eventListEl = document.getElementById('event-list-panel');
+  if (eventListEl) {
+    eventListEl.innerHTML = renderEventList(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
+    bindEventListEvents(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
+  }
 }
 
 // --- Event CRUD ---
