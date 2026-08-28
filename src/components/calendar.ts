@@ -12,12 +12,14 @@ export function renderCalendar(year: number, month: number, selectedDate: string
   const todayStr = formatDateStr(now.getFullYear(), now.getMonth(), now.getDate());
 
   let cells = '';
+  let colIndex = 0;
 
   // Previous month trailing days
   for (let i = firstDay - 1; i >= 0; i--) {
     const day = prevMonthDays - i;
     const dateStr = formatDateStr(year, month - 1, day);
-    cells += buildDayCell(day, dateStr, true, false, false, false);
+    cells += buildDayCell(day, dateStr, true, false, false, false, colIndex % 7);
+    colIndex++;
   }
 
   // Current month days
@@ -26,7 +28,8 @@ export function renderCalendar(year: number, month: number, selectedDate: string
     const hasEvents = datesWithEvents.has(dateStr);
     const isSelected = dateStr === selectedDate;
     const isTodayCell = dateStr === todayStr;
-    cells += buildDayCell(day, dateStr, false, hasEvents, isSelected, isTodayCell);
+    cells += buildDayCell(day, dateStr, false, hasEvents, isSelected, isTodayCell, colIndex % 7);
+    colIndex++;
   }
 
   // Next month leading days
@@ -34,11 +37,15 @@ export function renderCalendar(year: number, month: number, selectedDate: string
   const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
   for (let day = 1; day <= remaining; day++) {
     const dateStr = formatDateStr(year, month + 1, day);
-    cells += buildDayCell(day, dateStr, true, false, false, false);
+    cells += buildDayCell(day, dateStr, true, false, false, false, colIndex % 7);
+    colIndex++;
   }
 
   const weekdayHeader = weekdays
-    .map((d) => `<div class="text-center text-xs font-medium text-gray-500 py-2">${d}</div>`)
+    .map((d, i) => {
+      const colBg = i % 2 === 1 ? 'bg-white/[0.02]' : '';
+      return `<div class="text-center text-xs font-medium text-gray-500 py-2 ${colBg}">${d}</div>`;
+    })
     .join('');
 
   return `
@@ -73,8 +80,10 @@ function buildDayCell(
   hasEvents: boolean,
   isSelected: boolean,
   isTodayCell: boolean,
+  colIndex: number,
 ): string {
-  const base = 'calendar-day flex flex-col items-center justify-center py-2.5 rounded-lg cursor-pointer transition-all duration-200 relative mx-0.5';
+  const colBg = colIndex % 2 === 1 ? 'bg-white/[0.02]' : '';
+  const base = `calendar-day flex flex-col items-center justify-center py-2.5 rounded-lg cursor-pointer transition-all duration-200 relative mx-0.5 ${colBg}`;
 
   let state = '';
   if (isOtherMonth) {
