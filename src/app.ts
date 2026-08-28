@@ -155,6 +155,7 @@ function handleEdit(id: string): void {
 }
 
 function handleDelete(id: string): void {
+  if (!confirm('确定要删除这条日程吗？')) return;
   deleteEvent(id);
   render();
 }
@@ -202,6 +203,7 @@ function handleToggleTodo(id: string): void {
 }
 
 function handleDeleteTodo(id: string): void {
+  if (!confirm('确定要删除这条待办吗？')) return;
   deleteTodo(id);
   render();
 }
