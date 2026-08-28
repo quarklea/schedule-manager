@@ -1,17 +1,19 @@
 import { getWeekdayLabels, getMonthName, formatDateStr, getDaysInMonth, getFirstDayOfWeek } from '../utils';
 import { getEventCountByDate, getEventsByDate } from '../storage';
 
-export function renderCalendar(year: number, month: number, selectedDate: string): string {
+function renderSingleMonth(
+  year: number,
+  month: number,
+  selectedDate: string,
+  todayStr: string,
+): string {
   const weekdays = getWeekdayLabels();
   const daysInMonth = getDaysInMonth(year, month);
   const firstDay = getFirstDayOfWeek(year, month);
   const prevMonthDays = getDaysInMonth(year, month - 1);
   const eventCounts = getEventCountByDate(year, month);
-
   const now = new Date();
-  const todayStr = formatDateStr(now.getFullYear(), now.getMonth(), now.getDate());
 
-  // 计算当前周所在行（today 落在第几行）
   let currentWeekRow = -1;
   if (now.getFullYear() === year && now.getMonth() === month) {
     const todayCol = getFirstDayOfWeek(year, month) + (now.getDate() - 1);
@@ -21,7 +23,6 @@ export function renderCalendar(year: number, month: number, selectedDate: string
   let cells = '';
   let colIndex = 0;
 
-  // Previous month trailing days
   for (let i = firstDay - 1; i >= 0; i--) {
     const day = prevMonthDays - i;
     const dateStr = formatDateStr(year, month - 1, day);
@@ -30,7 +31,6 @@ export function renderCalendar(year: number, month: number, selectedDate: string
     colIndex++;
   }
 
-  // Current month days
   for (let day = 1; day <= daysInMonth; day++) {
     const dateStr = formatDateStr(year, month, day);
     const count = eventCounts.get(dateStr) ?? 0;
@@ -41,7 +41,6 @@ export function renderCalendar(year: number, month: number, selectedDate: string
     colIndex++;
   }
 
-  // Next month leading days
   const totalCells = firstDay + daysInMonth;
   const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
   for (let day = 1; day <= remaining; day++) {
@@ -58,26 +57,44 @@ export function renderCalendar(year: number, month: number, selectedDate: string
     })
     .join('');
 
-  // Month-based background color
   const monthColors = [
-    'bg-[#2a2725]', // 1月 - 暖灰棕
-    'bg-[#2b2826]', // 2月 - 微暖
-    'bg-[#29272a]', // 3月 - 微紫灰
-    'bg-[#2a2825]', // 4月 - 暖橄榄
-    'bg-[#282a27]', // 5月 - 微绿灰
-    'bg-[#2a2725]', // 6月 - 暖灰棕
-    'bg-[#2b2826]', // 7月 - 微暖
-    'bg-[#29272a]', // 8月 - 微紫灰
-    'bg-[#2a2825]', // 9月 - 暖橄榄
-    'bg-[#282a27]', // 10月 - 微绿灰
-    'bg-[#2a2725]', // 11月 - 暖灰棕
-    'bg-[#2b2826]', // 12月 - 微暖
+    'bg-[#2a2725]', 'bg-[#2b2826]', 'bg-[#29272a]', 'bg-[#2a2825]',
+    'bg-[#282a27]', 'bg-[#2a2725]', 'bg-[#2b2826]', 'bg-[#29272a]',
+    'bg-[#2a2825]', 'bg-[#282a27]', 'bg-[#2a2725]', 'bg-[#2b2826]',
   ];
   const monthBg = monthColors[month] || 'bg-[#2a2725]';
 
   return `
-    <div id="calendar-container" class="flex flex-col h-full min-w-0 ${monthBg} transition-colors duration-500">
-      <div id="cal-header" class="flex items-center justify-between px-5 py-4">
+    <div data-month-section class="${monthBg} transition-colors duration-500">
+      <div class="flex items-center justify-center px-5 py-3">
+        <h3 class="text-sm font-semibold text-morandi-muted tracking-tight">${year}年${getMonthName(month)}</h3>
+      </div>
+      <div class="grid grid-cols-7 border-b border-morandi-border/30 px-1">
+        ${weekdayHeader}
+      </div>
+      <div class="grid grid-cols-7 auto-rows-fr px-1">
+        ${cells}
+      </div>
+    </div>
+  `;
+}
+
+export function renderCalendar(year: number, month: number, selectedDate: string): string {
+  const now = new Date();
+  const todayStr = formatDateStr(now.getFullYear(), now.getMonth(), now.getDate());
+
+  const prevYear = month === 0 ? year - 1 : year;
+  const prevMonth = month === 0 ? 11 : month - 1;
+  const nextYear = month === 11 ? year + 1 : year;
+  const nextMonth = month === 11 ? 0 : month + 1;
+
+  const prevHtml = renderSingleMonth(prevYear, prevMonth, selectedDate, todayStr);
+  const curHtml = renderSingleMonth(year, month, selectedDate, todayStr);
+  const nextHtml = renderSingleMonth(nextYear, nextMonth, selectedDate, todayStr);
+
+  return `
+    <div class="flex flex-col h-full min-w-0">
+      <div id="cal-header" class="flex items-center justify-between px-5 py-3 border-b border-morandi-border/30">
         <button id="prev-month" class="p-2 rounded-lg text-morandi-dim hover:text-morandi-muted hover:bg-morandi-surface/60 transition-colors duration-200">
           <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
@@ -90,11 +107,12 @@ export function renderCalendar(year: number, month: number, selectedDate: string
           </svg>
         </button>
       </div>
-      <div class="grid grid-cols-7 border-b border-morandi-border/40 px-1">
-        ${weekdayHeader}
-      </div>
-      <div id="calendar-grid" class="grid grid-cols-7 flex-1 auto-rows-fr px-1">
-        ${cells}
+      <div id="calendar-container" class="flex-1 overflow-y-auto custom-scrollbar">
+        ${prevHtml}
+        <div class="border-t border-morandi-border/20"></div>
+        ${curHtml}
+        <div class="border-t border-morandi-border/20"></div>
+        ${nextHtml}
       </div>
     </div>
   `;
@@ -233,17 +251,13 @@ export function bindCalendarEvents(
   document.getElementById('prev-month')?.addEventListener('click', onPrevMonth);
   document.getElementById('next-month')?.addEventListener('click', onNextMonth);
 
-  // Mouse wheel to switch months (entire calendar area)
+  // Scroll to current month on initial load
   const calendarContainer = document.getElementById('calendar-container');
-  calendarContainer?.addEventListener('wheel', (e: Event) => {
-    e.preventDefault();
-    const we = e as WheelEvent;
-    if (we.deltaY > 0) {
-      onNextMonth();
-    } else if (we.deltaY < 0) {
-      onPrevMonth();
-    }
-  }, { passive: false });
+  const monthSections = calendarContainer?.querySelectorAll('[data-month-section]');
+  if (monthSections && monthSections.length >= 2) {
+    // Scroll to the middle (current) month
+    (monthSections[1] as HTMLElement).scrollIntoView({ block: 'start' });
+  }
 
   document.querySelectorAll('.calendar-day').forEach((el) => {
     el.addEventListener('click', () => {
