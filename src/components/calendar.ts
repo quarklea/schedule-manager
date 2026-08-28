@@ -279,12 +279,10 @@ function loadPreviousMonth(
   todayStr: string,
   weekdays: string[],
 ): void {
-  // Move range start back by 1 month
-  rangeStartMonth--;
-  if (rangeStartMonth < 0) {
-    rangeStartMonth += 12;
-    rangeStartYear--;
-  }
+  // Move range start back by 1 month using Date math
+  const newStart = new Date(rangeStartYear, rangeStartMonth - 1, 1);
+  rangeStartMonth = newStart.getMonth();
+  rangeStartYear = newStart.getFullYear();
 
   const now = new Date();
   const m = rangeStartMonth;
@@ -312,10 +310,11 @@ function loadNextMonth(
   todayStr: string,
   weekdays: string[],
 ): void {
-  // Calculate the next month after current range
-  const endMonth = rangeStartMonth + VISIBLE_MONTHS;
-  const nextM = endMonth % 12;
-  const nextY = rangeStartYear + Math.floor(endMonth / 12);
+  // Calculate the next month after current range using Date math
+  const endMonth = rangeStartMonth + VISIBLE_MONTHS; // 0-based month index from rangeStartYear
+  const nextDate = new Date(rangeStartYear, endMonth, 1);
+  const nextY = nextDate.getFullYear();
+  const nextM = nextDate.getMonth();
 
   const now = new Date();
   const isCurrentMonth = (nextY === now.getFullYear() && nextM === now.getMonth());
@@ -331,12 +330,10 @@ function loadNextMonth(
     blocks[0].remove();
   }
 
-  // Update range start to shift forward by 1 month
-  rangeStartMonth++;
-  if (rangeStartMonth >= 12) {
-    rangeStartMonth -= 12;
-    rangeStartYear++;
-  }
+  // Update range start to shift forward by 1 month using Date math
+  const newStart = new Date(rangeStartYear, rangeStartMonth + 1, 1);
+  rangeStartMonth = newStart.getMonth();
+  rangeStartYear = newStart.getFullYear();
 
   // Rebind events for new cells
   rebindCellEvents(container, selectedDate);
