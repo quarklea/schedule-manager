@@ -249,7 +249,7 @@ export function renderEventList(
 
   const dateObj = new Date(selectedDate + 'T00:00:00');
   const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-  const dateLabel = `${selectedDate.slice(5)} ${weekdays[dateObj.getDay()]}`;
+  const dateLabel = `${dateObj.getMonth() + 1}月${dateObj.getDate()}日`;
 
   const eventCards = events.map(e => {
     const doneClass = e.completed ? 'line-through text-morandi-dim/50' : 'text-morandi-text';
