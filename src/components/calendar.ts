@@ -22,14 +22,6 @@ export function renderCalendar(year: number, month: number, selectedDate: string
 
   return `
     <div class="flex flex-col h-full min-w-0 bg-[#1a1816]">
-      <div id="cal-header" class="flex items-center justify-between px-5 py-3 border-b border-morandi-border/30">
-        <div class="w-9"></div>
-        <div class="text-center">
-          <h2 id="current-month" class="text-xl font-bold text-morandi-text tracking-tight">${year}/${String(month + 1).padStart(2, '0')}</h2>
-          <span class="text-xs text-morandi-dim">连续视图</span>
-        </div>
-        <div class="w-9"></div>
-      </div>
       <div id="calendar-container" class="flex-1 overflow-y-auto custom-scrollbar">
         ${monthsHTML}
       </div>
@@ -145,8 +137,6 @@ export function bindCalendarEvents(
   year: number,
   month: number,
   selectedDate: string,
-  onPrevMonth: () => void,
-  onNextMonth: () => void,
   onSelectDate: (date: string) => void,
   onDragStartTodo: (e: DragEvent, date: string, todoId: string) => void,
   onDragStartEvent: (e: DragEvent, eventId: string) => void,

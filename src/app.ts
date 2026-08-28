@@ -62,7 +62,7 @@ function render(): void {
   `;
 
   bindHeaderEvents(goCalendar, goStats);
-  bindCalendarEvents(state.year, state.month, state.selectedDate, prevMonth, nextMonth, selectDate, handleDropTodo, handleDragStartEvent, handleDropEvent, handleAddEvent);
+  bindCalendarEvents(state.year, state.month, state.selectedDate, selectDate, handleDropTodo, handleDragStartEvent, handleDropEvent, handleAddEvent);
   bindEventListEvents(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
   bindTodoEvents(handleAddTodo, handleToggleTodo, handleDeleteTodo);
   bindTodoDropZone(handleDropEventToTodo);
