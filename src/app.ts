@@ -50,7 +50,7 @@ function render(): void {
             ${renderCalendar(state.year, state.month, state.selectedDate)}
           </div>
           <div class="h-1/2 min-h-0">
-            ${renderEventList(state.selectedDate, state.selectedDate, handleAddEvent, handleToggle, handleEdit, handleDelete, handleDragStartEvent)}
+            ${renderEventList(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo)}
           </div>
         </div>
         <div class="w-1/2 min-h-0">
@@ -62,8 +62,8 @@ function render(): void {
   `;
 
   bindHeaderEvents(goCalendar, goStats);
-  bindCalendarEvents(selectDate, prevMonth, nextMonth, handleDropTodo, handleDropEvent);
-  bindEventListEvents(handleAddEvent, handleToggle, handleEdit, handleDelete, handleDragStartEvent);
+  bindCalendarEvents(state.year, state.month, state.selectedDate, prevMonth, nextMonth, selectDate, handleDropTodo, handleDragStartEvent, handleDropEvent, handleAddEvent);
+  bindEventListEvents(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
   bindTodoEvents(handleAddTodo, handleToggleTodo, handleDeleteTodo);
   bindTodoDropZone(handleDropEventToTodo);
 
@@ -218,7 +218,7 @@ function handleDragStartEvent(e: DragEvent, id: string): void {
   (e.target as HTMLElement).classList.add('opacity-40');
 }
 
-function handleDropTodo(date: string, todoId: string): void {
+function handleDropTodo(_e: DragEvent, date: string, todoId: string): void {
   const todos = getTodos();
   const todo = todos.find((t) => t.id === todoId);
   if (!todo) return;
