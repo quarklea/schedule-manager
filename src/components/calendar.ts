@@ -208,8 +208,8 @@ export function bindCalendarEvents(
     const scrollHeight = container.scrollHeight;
     const clientHeight = container.clientHeight;
 
-    // Check if scrolled near top (load previous month)
-    if (scrollTop < 50) {
+    // Check if scrolled to top (load previous month)
+    if (scrollTop <= 5) {
       isLoading = true;
       const prevHeight = container.scrollHeight;
       loadPreviousMonth(container, selectedDate, todayStr(), getWeekdayLabels());
@@ -218,8 +218,8 @@ export function bindCalendarEvents(
       setTimeout(() => { isLoading = false; }, 80);
     }
 
-    // Check if scrolled near bottom (load next month)
-    if (scrollHeight - scrollTop - clientHeight < 50) {
+    // Check if scrolled to bottom (load next month)
+    if (scrollHeight - scrollTop - clientHeight <= 5) {
       isLoading = true;
       const firstBlock = container.querySelector('.month-block') as HTMLElement;
       const firstBlockHeight = firstBlock ? firstBlock.offsetHeight : 0;
