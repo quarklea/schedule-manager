@@ -248,7 +248,7 @@ export function renderEventList(
   events.sort((a: ScheduleEvent, b: ScheduleEvent) => (a.time || '').localeCompare(b.time || ''));
 
   const dateObj = new Date(selectedDate + 'T00:00:00');
-  const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+  const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
   const dateLabel = `${selectedDate.slice(5)} ${weekdays[dateObj.getDay()]}`;
 
   const eventCards = events.map(e => {
