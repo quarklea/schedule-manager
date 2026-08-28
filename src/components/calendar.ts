@@ -119,7 +119,7 @@ function buildDayCell(
   const dimClass = isOtherMonth ? 'text-morandi-dim/40' : '';
   const todayClass = isToday ? 'text-morandi-rose font-bold' : '';
   const todayBg = isToday ? 'bg-morandi-rose/15 ring-2 ring-morandi-rose/50 rounded-lg' : '';
-  const selectedClass = isSelected ? 'bg-morandi-rose/20 ring-2 ring-morandi-rose rounded-lg' : '';
+  const selectedClass = isSelected ? 'bg-morandi-rose/20' : '';
 
   const dots = Array.from({ length: Math.min(eventCount, 25) }, () =>
     `<span class="w-1 h-1 rounded-full bg-morandi-rose inline-block"></span>`
