@@ -108,13 +108,17 @@ function buildDayCell(
     state = 'text-morandi-muted hover:bg-morandi-surface/50';
   }
 
-  const maxDots = 4;
+  const maxDots = 25;
   const dotCount = Math.min(eventCount, maxDots);
-  const dots = !isOtherMonth && dotCount > 0
-    ? `<div class="flex gap-0.5 mt-0.5">${Array.from({ length: dotCount }, () => '<div class="w-1 h-1 rounded-full bg-morandi-rose"></div>').join('')}</div>`
-    : '<div class="h-1.5"></div>';
+  let dotsHtml = '';
+  if (!isOtherMonth && dotCount > 0) {
+    const dot = '<div class="w-0.5 h-0.5 rounded-full bg-morandi-rose"></div>';
+    dotsHtml = '<div class="grid grid-cols-5 gap-px mt-0.5 w-5">' + dot.repeat(dotCount) + '</div>';
+  } else {
+    dotsHtml = '<div class="h-1.5"></div>';
+  }
 
-  return `<div class="${base} ${state}" data-date="${dateStr}"><span class="text-sm font-medium leading-none">${day}</span>${dots}</div>`;
+  return `<div class="${base} ${state}" data-date="${dateStr}"><span class="text-sm font-medium leading-none">${day}</span>${dotsHtml}</div>`;
 }
 
 export function renderEventList(selectedDate: string): string {
