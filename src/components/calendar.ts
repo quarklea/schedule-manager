@@ -118,6 +118,7 @@ function buildDayCell(
   const colBg = colIndex % 2 === 1 ? 'bg-white/[0.02]' : '';
   const dimClass = isOtherMonth ? 'text-morandi-dim/40' : '';
   const todayClass = isToday ? 'text-morandi-rose font-bold' : '';
+  const todayBg = isToday ? 'bg-morandi-rose/15 ring-1 ring-morandi-rose/30' : '';
   const selectedClass = isSelected ? 'bg-morandi-rose/20 ring-1 ring-morandi-rose/40' : '';
 
   const dots = Array.from({ length: Math.min(eventCount, 25) }, () =>
@@ -125,7 +126,7 @@ function buildDayCell(
   ).join('');
 
   return `
-    <div class="cal-day-cell relative flex flex-col items-center justify-center min-h-[52px] cursor-pointer transition-colors duration-200 hover:bg-white/[0.04] ${colBg} ${selectedClass}"
+    <div class="cal-day-cell relative flex flex-col items-center justify-center min-h-[52px] cursor-pointer transition-colors duration-200 hover:bg-white/[0.04] ${colBg} ${todayBg} ${selectedClass}"
          data-date="${dateStr}" draggable="false">
       <span class="absolute top-1 left-1.5 text-sm ${dimClass} ${todayClass}">${day}</span>
       ${eventCount > 0 ? `<div class="flex flex-wrap justify-center gap-1 w-10">${dots}</div>` : ''}
