@@ -76,6 +76,16 @@ input[type="checkbox"] {
   grid-auto-rows: 1fr;
 }
 
+/* Cell flash animation on click */
+@keyframes cell-flash {
+  0%, 100% { background-color: transparent; }
+  50% { background-color: rgba(196, 169, 144, 0.3); }
+}
+
+.flash {
+  animation: cell-flash 0.5s ease 6;
+}
+
 /* Drag and drop */
 .todo-item[draggable="true"]:active {
   opacity: 0.5;
