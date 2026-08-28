@@ -45,7 +45,7 @@ function render(): void {
       ${renderHeader(state.currentView, goCalendar, goStats)}
       <div class="flex flex-1 min-h-0 flex-col lg:flex-row">
         ${renderCalendar(state.year, state.month, state.selectedDate)}
-        <div class="lg:w-80 xl:w-96 border-t lg:border-t-0 lg:border-l border-gray-800/40 flex-shrink-0">
+        <div class="lg:flex-[3] min-h-0 border-t lg:border-t-0 lg:border-l border-gray-800/40">
           ${renderEventList(state.selectedDate)}
         </div>
       </div>

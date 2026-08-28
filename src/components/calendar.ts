@@ -59,7 +59,7 @@ export function renderCalendar(year: number, month: number, selectedDate: string
     .join('');
 
   return `
-    <div class="flex flex-col flex-1 min-w-0">
+    <div class="flex flex-col lg:flex-[2] min-w-0">
       <div class="flex items-center justify-between px-5 py-4">
         <button id="prev-month" class="p-2 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-gray-800/60 transition-colors duration-200">
           <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
