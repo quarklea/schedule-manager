@@ -1,5 +1,4 @@
 import './index.css';
-import { initApp } from './main';
+import { initApp } from './app';
 
-// Initialize the application
 initApp();

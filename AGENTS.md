@@ -18,9 +18,17 @@
 │   ├── server.ts       # Express 服务入口
 │   └── vite.ts         # Vite 中间件集成
 ├── src/                # 前端源码
-│   ├── index.css       # 全局样式
+│   ├── index.css       # 全局样式（深色主题）
 │   ├── index.ts        # 客户端入口
-│   └── main.ts         # 主逻辑
+│   ├── app.ts          # 应用主逻辑（状态管理、路由）
+│   ├── types.ts        # 类型定义
+│   ├── storage.ts      # localStorage 持久化
+│   ├── utils.ts        # 日期工具函数
+│   └── components/     # UI 组件
+│       ├── header.ts   # 顶部导航
+│       ├── calendar.ts # 日历网格 + 事件列表
+│       ├── modal.ts    # 事件编辑弹窗
+│       └── stats.ts    # 统计页面
 ├── index.html          # 入口 HTML
 ├── package.json        # 项目依赖管理
 ├── tsconfig.json       # TypeScript 配置

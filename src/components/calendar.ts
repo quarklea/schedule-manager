@@ -1,0 +1,220 @@
+import { getWeekdayLabels, getMonthName, formatDateStr, getDaysInMonth, getFirstDayOfWeek } from '../utils';
+import { getDatesWithEvents, getEventsByDate } from '../storage';
+
+export function renderCalendar(year: number, month: number, selectedDate: string): string {
+  const weekdays = getWeekdayLabels();
+  const daysInMonth = getDaysInMonth(year, month);
+  const firstDay = getFirstDayOfWeek(year, month);
+  const prevMonthDays = getDaysInMonth(year, month - 1);
+  const datesWithEvents = getDatesWithEvents(year, month);
+
+  const now = new Date();
+  const todayStr = formatDateStr(now.getFullYear(), now.getMonth(), now.getDate());
+
+  let cells = '';
+
+  // Previous month trailing days
+  for (let i = firstDay - 1; i >= 0; i--) {
+    const day = prevMonthDays - i;
+    const dateStr = formatDateStr(year, month - 1, day);
+    cells += buildDayCell(day, dateStr, true, false, false, false);
+  }
+
+  // Current month days
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = formatDateStr(year, month, day);
+    const hasEvents = datesWithEvents.has(dateStr);
+    const isSelected = dateStr === selectedDate;
+    const isTodayCell = dateStr === todayStr;
+    cells += buildDayCell(day, dateStr, false, hasEvents, isSelected, isTodayCell);
+  }
+
+  // Next month leading days
+  const totalCells = firstDay + daysInMonth;
+  const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+  for (let day = 1; day <= remaining; day++) {
+    const dateStr = formatDateStr(year, month + 1, day);
+    cells += buildDayCell(day, dateStr, true, false, false, false);
+  }
+
+  const weekdayHeader = weekdays
+    .map((d) => `<div class="text-center text-xs font-medium text-gray-500 py-2">${d}</div>`)
+    .join('');
+
+  return `
+    <div class="flex flex-col flex-1 min-w-0">
+      <div class="flex items-center justify-between px-5 py-4">
+        <button id="prev-month" class="p-2 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-gray-800/60 transition-colors duration-200">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <h2 id="current-month" class="text-base font-semibold text-gray-100 tracking-tight">${getMonthName(month)} ${year}</h2>
+        <button id="next-month" class="p-2 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-gray-800/60 transition-colors duration-200">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+      <div class="grid grid-cols-7 border-b border-gray-800/40 px-2">
+        ${weekdayHeader}
+      </div>
+      <div id="calendar-grid" class="grid grid-cols-7 flex-1 auto-rows-fr">
+        ${cells}
+      </div>
+    </div>
+  `;
+}
+
+function buildDayCell(
+  day: number,
+  dateStr: string,
+  isOtherMonth: boolean,
+  hasEvents: boolean,
+  isSelected: boolean,
+  isTodayCell: boolean,
+): string {
+  const base = 'calendar-day flex flex-col items-center justify-center py-2.5 rounded-lg cursor-pointer transition-all duration-200 relative mx-0.5';
+
+  let state = '';
+  if (isOtherMonth) {
+    state = 'text-gray-700 hover:bg-gray-800/30';
+  } else if (isSelected) {
+    state = 'bg-indigo-500/15 ring-1 ring-indigo-500/40 text-indigo-300';
+  } else if (isTodayCell) {
+    state = 'bg-gray-800/60 text-indigo-400 hover:bg-gray-800/80';
+  } else {
+    state = 'text-gray-300 hover:bg-gray-800/50';
+  }
+
+  const dot = hasEvents && !isOtherMonth
+    ? '<div class="w-1.5 h-1.5 rounded-full bg-indigo-400 mt-0.5"></div>'
+    : '<div class="h-2"></div>';
+
+  return `<div class="${base} ${state}" data-date="${dateStr}"><span class="text-sm font-medium leading-none">${day}</span>${dot}</div>`;
+}
+
+export function renderEventList(selectedDate: string): string {
+  const events = getEventsByDate(selectedDate);
+  events.sort((a, b) => a.time.localeCompare(b.time));
+
+  const dateDisplay = formatSelectedDate(selectedDate);
+
+  const eventCards = events.length === 0
+    ? `<div class="flex flex-col items-center justify-center py-16 text-gray-600">
+        <svg class="w-12 h-12 mb-3 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+        </svg>
+        <p class="text-sm">No events scheduled</p>
+       </div>`
+    : events
+        .map(
+          (e) => `
+        <div class="group flex items-start gap-3 p-3 rounded-lg bg-gray-800/30 hover:bg-gray-800/50 transition-colors duration-200">
+          <button class="toggle-event mt-0.5 flex-shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors duration-200 ${
+            e.completed
+              ? 'bg-emerald-500/20 border-emerald-500 text-emerald-400'
+              : 'border-gray-600 hover:border-indigo-400'
+          }" data-id="${e.id}">
+            ${e.completed ? '<svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+          </button>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2">
+              <h4 class="text-sm font-medium text-gray-200 truncate ${e.completed ? 'line-through text-gray-500' : ''}">${escapeHtml(e.title)}</h4>
+              <span class="text-xs text-gray-500 font-mono flex-shrink-0">${e.time}</span>
+            </div>
+            ${e.description ? `<p class="text-xs text-gray-500 mt-1 line-clamp-2 ${e.completed ? 'line-through' : ''}">${escapeHtml(e.description)}</p>` : ''}
+          </div>
+          <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex-shrink-0">
+            <button class="edit-event p-1.5 rounded-md text-gray-500 hover:text-indigo-400 hover:bg-gray-700/50 transition-colors duration-200" data-id="${e.id}">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+              </svg>
+            </button>
+            <button class="delete-event p-1.5 rounded-md text-gray-500 hover:text-red-400 hover:bg-gray-700/50 transition-colors duration-200" data-id="${e.id}">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+              </svg>
+            </button>
+          </div>
+        </div>`,
+        )
+        .join('');
+
+  return `
+    <div class="flex flex-col h-full">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-gray-800/40">
+        <div>
+          <h3 class="text-sm font-semibold text-gray-200">${dateDisplay}</h3>
+          <p class="text-xs text-gray-500 mt-0.5">${events.length} event${events.length !== 1 ? 's' : ''}</p>
+        </div>
+        <button id="add-event-btn" class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 rounded-lg transition-colors duration-200">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          Add
+        </button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar">
+        ${eventCards}
+      </div>
+    </div>
+  `;
+}
+
+function formatSelectedDate(dateStr: string): string {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${weekdays[date.getDay()]}, ${months[m - 1]} ${d}`;
+}
+
+function escapeHtml(text: string): string {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+export function bindCalendarEvents(
+  onPrevMonth: () => void,
+  onNextMonth: () => void,
+  onSelectDate: (date: string) => void,
+): void {
+  document.getElementById('prev-month')?.addEventListener('click', onPrevMonth);
+  document.getElementById('next-month')?.addEventListener('click', onNextMonth);
+
+  document.querySelectorAll('.calendar-day').forEach((el) => {
+    el.addEventListener('click', () => {
+      const date = (el as HTMLElement).dataset.date;
+      if (date) onSelectDate(date);
+    });
+  });
+}
+
+export function bindEventListEvents(
+  onAdd: () => void,
+  onToggle: (id: string) => void,
+  onEdit: (id: string) => void,
+  onDelete: (id: string) => void,
+): void {
+  document.getElementById('add-event-btn')?.addEventListener('click', onAdd);
+  document.querySelectorAll('.toggle-event').forEach((el) => {
+    el.addEventListener('click', () => {
+      const id = (el as HTMLElement).dataset.id;
+      if (id) onToggle(id);
+    });
+  });
+  document.querySelectorAll('.edit-event').forEach((el) => {
+    el.addEventListener('click', () => {
+      const id = (el as HTMLElement).dataset.id;
+      if (id) onEdit(id);
+    });
+  });
+  document.querySelectorAll('.delete-event').forEach((el) => {
+    el.addEventListener('click', () => {
+      const id = (el as HTMLElement).dataset.id;
+      if (id) onDelete(id);
+    });
+  });
+}
