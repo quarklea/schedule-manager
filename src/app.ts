@@ -136,7 +136,16 @@ function handleAddEvent(title: string): void {
     description: '',
     completed: false,
   });
+  // Save scroll position
+  const calContainer = document.getElementById('cal-container');
+  const scrollTop = calContainer?.scrollTop ?? 0;
   render();
+  // Restore scroll position
+  if (calContainer) {
+    requestAnimationFrame(() => { calContainer.scrollTop = scrollTop; });
+  }
+  // Update calendar dots
+  updateCalendarDots();
 }
 
 function handleToggle(id: string): void {
