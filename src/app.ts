@@ -136,15 +136,12 @@ function handleAddEvent(title: string): void {
     description: '',
     completed: false,
   });
-  // Save scroll position
-  const calContainer = document.getElementById('cal-container');
-  const scrollTop = calContainer?.scrollTop ?? 0;
-  render();
-  // Restore scroll position
-  if (calContainer) {
-    requestAnimationFrame(() => { calContainer.scrollTop = scrollTop; });
+  // Partial update: only refresh event list and dots
+  const eventListEl = document.getElementById('event-list-panel');
+  if (eventListEl) {
+    eventListEl.innerHTML = renderEventList(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
+    bindEventListEvents(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
   }
-  // Update calendar dots
   updateCalendarDots();
 }
 
