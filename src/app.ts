@@ -205,31 +205,8 @@ function handleDeleteTodo(id: string): void {
 function handleDropEvent(date: string, eventId: string): void {
   moveEvent(eventId, date);
   state.selectedDate = date;
-  // Partial update: only refresh event lists, don't rebuild calendar
-  const calendarContainer = document.getElementById('calendar-container');
-  if (calendarContainer) {
-    const scrollTop = calendarContainer.scrollTop;
-    // Update selected cell styling
-    document.querySelectorAll('.cal-cell').forEach((cell) => {
-      const el = cell as HTMLElement;
-      if (el.dataset.date === date) {
-        cell.classList.add('selected');
-      } else {
-        cell.classList.remove('selected');
-      }
-    });
-    // Update calendar dots
-    updateCalendarDots();
-    // Re-render event list panel only
-    const eventListPanel = document.getElementById('event-list-panel');
-    if (eventListPanel) {
-      eventListPanel.innerHTML = renderEventList(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
-      bindEventListEvents(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
-    }
-    calendarContainer.scrollTop = scrollTop;
-  } else {
-    render();
-  }
+  // Full re-render to ensure everything is in sync
+  render();
 }
 
 function handleEventToTodo(_eventId: string): void {
@@ -242,27 +219,8 @@ function handleDropEventToTodo(eventId: string): void {
   if (event) {
     addTodo(event.title);
     deleteEvent(eventId);
-    // Partial update: only refresh event list and todo panel
-    const calendarContainer = document.getElementById('calendar-container');
-    if (calendarContainer) {
-      const scrollTop = calendarContainer.scrollTop;
-      // Update calendar dots
-      updateCalendarDots();
-      const eventListPanel = document.getElementById('event-list-panel');
-      if (eventListPanel) {
-        eventListPanel.innerHTML = renderEventList(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
-        bindEventListEvents(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
-      }
-      const todoPanel = document.getElementById('todo-panel');
-      if (todoPanel) {
-        todoPanel.innerHTML = renderTodoPanel();
-        bindTodoEvents(handleAddTodo, handleToggleTodo, handleDeleteTodo);
-        bindTodoDropZone(handleDropEventToTodo);
-      }
-      calendarContainer.scrollTop = scrollTop;
-    } else {
-      render();
-    }
+    // Full re-render to ensure everything is in sync
+    render();
   }
 }
 
@@ -288,36 +246,8 @@ function handleDropTodo(_e: DragEvent, date: string, todoId: string): void {
   // Remove the todo
   deleteTodo(todoId);
   state.selectedDate = date;
-  // Partial update: only refresh event list and todo panel
-  const calendarContainer = document.getElementById('calendar-container');
-  if (calendarContainer) {
-    const scrollTop = calendarContainer.scrollTop;
-    // Update selected cell styling
-    document.querySelectorAll('.cal-cell').forEach((cell) => {
-      const el = cell as HTMLElement;
-      if (el.dataset.date === date) {
-        cell.classList.add('selected');
-      } else {
-        cell.classList.remove('selected');
-      }
-    });
-    // Update calendar dots
-    updateCalendarDots();
-    const eventListPanel = document.getElementById('event-list-panel');
-    if (eventListPanel) {
-      eventListPanel.innerHTML = renderEventList(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
-      bindEventListEvents(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
-    }
-    const todoPanel = document.getElementById('todo-panel');
-    if (todoPanel) {
-      todoPanel.innerHTML = renderTodoPanel();
-      bindTodoEvents(handleAddTodo, handleToggleTodo, handleDeleteTodo);
-      bindTodoDropZone(handleDropEventToTodo);
-    }
-    calendarContainer.scrollTop = scrollTop;
-  } else {
-    render();
-  }
+  // Full re-render to ensure everything is in sync
+  render();
 }
 
 // --- Init ---
