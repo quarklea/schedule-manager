@@ -83,7 +83,7 @@ input[type="checkbox"] {
 }
 
 .flash {
-  animation: cell-flash 2s ease-in-out 1;
+  animation: cell-flash 3s ease-in-out 1;
 }
 
 /* Drag and drop */
