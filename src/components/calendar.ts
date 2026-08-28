@@ -98,7 +98,7 @@ function renderMonthBlock(
   }
 
   const highlightBg = isCurrentMonth ? 'bg-morandi-rose/[0.04]' : '';
-  const monthLabel = `${String(month + 1).padStart(2, '0')}`;
+  const monthLabel = `${year}年${month + 1}月`;
 
   return `
     <div class="month-block ${highlightBg}" data-year="${year}" data-month="${month}">
@@ -321,6 +321,13 @@ function loadNextMonth(
   const blocks = container.querySelectorAll('.month-block');
   if (blocks.length > VISIBLE_MONTHS) {
     blocks[0].remove();
+  }
+
+  // Update range start to shift forward by 1 month
+  rangeStartMonth++;
+  if (rangeStartMonth >= 12) {
+    rangeStartMonth -= 12;
+    rangeStartYear++;
   }
 
   // Rebind events for new cells
