@@ -1,25 +1,26 @@
-import { getWeekdayLabels, getMonthName, formatDateStr, getDaysInMonth, getFirstDayOfWeek } from '../utils';
-import { getEventCountByDate, getEventsByDate, getEvents } from '../storage';
+import { getWeekdayLabels, formatDateStr, getDaysInMonth, getFirstDayOfWeek } from '../utils';
+import { getEventCountByDate, getEvents } from '../storage';
 import type { ScheduleEvent } from '../types';
 
-const VISIBLE_MONTHS = 3;
+const INITIAL_MONTHS = 3;
 
-// Track the current range of months being displayed
+// Track the range of months currently loaded
 let rangeStartYear: number;
 let rangeStartMonth: number;
+let rangeEndYear: number;
+let rangeEndMonth: number;
 
 function initRange(): void {
   const now = new Date();
-  // Start from current month - 1
-  rangeStartMonth = now.getMonth() - 1;
-  rangeStartYear = now.getFullYear();
-  if (rangeStartMonth < 0) {
-    rangeStartMonth += 12;
-    rangeStartYear -= 1;
-  }
+  const startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  rangeStartYear = startDate.getFullYear();
+  rangeStartMonth = startDate.getMonth();
+  const endDate = new Date(now.getFullYear(), now.getMonth() + (INITIAL_MONTHS - 1), 1);
+  rangeEndYear = endDate.getFullYear();
+  rangeEndMonth = endDate.getMonth();
 }
 
-export function renderCalendar(year: number, month: number, selectedDate: string): string {
+export function renderCalendar(_year: number, _month: number, selectedDate: string): string {
   const now = new Date();
   const todayStr = formatDateStr(now.getFullYear(), now.getMonth(), now.getDate());
   const weekdays = getWeekdayLabels();
@@ -27,9 +28,10 @@ export function renderCalendar(year: number, month: number, selectedDate: string
   initRange();
 
   let monthsHTML = '';
-  for (let i = 0; i < VISIBLE_MONTHS; i++) {
-    const m = (rangeStartMonth + i) % 12;
-    const y = rangeStartYear + Math.floor((rangeStartMonth + i) / 12);
+  for (let i = 0; i < INITIAL_MONTHS; i++) {
+    const d = new Date(rangeStartYear, rangeStartMonth + i, 1);
+    const y = d.getFullYear();
+    const m = d.getMonth();
     const isCurrentMonth = (y === now.getFullYear() && m === now.getMonth());
     monthsHTML += renderMonthBlock(y, m, selectedDate, todayStr, weekdays, isCurrentMonth);
   }
@@ -61,13 +63,11 @@ function renderMonthBlock(
 
   const eventCounts = getEventCountByDate(year, month);
 
-  // Weekday header
   const weekdayHeader = weekdays.map((d, i) => {
     const bg = i % 2 === 1 ? 'bg-white/[0.02]' : '';
     return `<div class="py-1.5 text-center text-[0.65rem] text-morandi-text-secondary ${bg}">${d}</div>`;
   }).join('');
 
-  // Calendar grid
   let cellsHTML = '';
   const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
 
@@ -76,23 +76,19 @@ function renderMonthBlock(
     const colBg = col % 2 === 1 ? 'bg-white/[0.02]' : '';
 
     if (i < firstDay) {
-      // Previous month days
       const prevDate = prevDaysInMonth - firstDay + i + 1;
       const dateStr = formatDateStr(prevYear, prevMonth, prevDate);
       const count = eventCounts.get(dateStr) || 0;
       cellsHTML += buildDayCell(prevDate, dateStr, count, selectedDate, todayStr, true, colBg, year, month);
     } else if (i >= firstDay + daysInMonth) {
-      // Next month days
       const nextDate = i - firstDay - daysInMonth + 1;
       const dateStr = formatDateStr(nextYear, nextMonth, nextDate);
       const count = eventCounts.get(dateStr) || 0;
       cellsHTML += buildDayCell(nextDate, dateStr, count, selectedDate, todayStr, true, colBg, year, month);
     } else {
-      // Current month days
       const date = i - firstDay + 1;
       const dateStr = formatDateStr(year, month, date);
       const count = eventCounts.get(dateStr) || 0;
-      const isToday = dateStr === todayStr;
       cellsHTML += buildDayCell(date, dateStr, count, selectedDate, todayStr, false, colBg, year, month);
     }
   }
@@ -123,8 +119,8 @@ function buildDayCell(
   todayStr: string,
   isOtherMonth: boolean,
   colBg: string,
-  year: number,
-  month: number,
+  _year: number,
+  _month: number,
 ): string {
   const isToday = dateStr === todayStr;
   const isSelected = dateStr === selectedDate;
@@ -147,7 +143,6 @@ function buildDayCell(
     cellBg = 'bg-morandi-rose/20';
   }
 
-  // Dots
   let dotsHTML = '';
   if (eventCount > 0) {
     const maxDots = Math.min(eventCount, 25);
@@ -160,7 +155,7 @@ function buildDayCell(
 
   return `
     <div class="cal-day-cell relative flex flex-col items-center justify-center min-h-[44px] cursor-pointer hover:bg-white/[0.04] ${cellBg} ${ringClass}"
-         data-date="${dateStr}" data-year="${year}" data-month="${month}">
+         data-date="${dateStr}" data-year="${_year}" data-month="${_month}">
       <span class="absolute top-1 left-1.5 text-xs ${textClass}">${date}</span>
       ${dotsHTML}
     </div>
@@ -196,38 +191,41 @@ export function bindCalendarEvents(
     }
   }
 
-  // Infinite scroll: load more months when scrolling near edges
+  // Infinite scroll: append/prepend months, never remove
   let isLoading = false;
-  let scrollTimer: ReturnType<typeof setTimeout> | null = null;
+
   container.addEventListener('scroll', () => {
     if (isLoading) return;
-    if (scrollTimer) return;
-    scrollTimer = setTimeout(() => { scrollTimer = null; }, 50);
 
     const scrollTop = container.scrollTop;
     const scrollHeight = container.scrollHeight;
     const clientHeight = container.clientHeight;
+    const threshold = 80;
 
-    // Check if scrolled to top (load previous month)
-    if (scrollTop <= 5) {
+    // Scrolled to bottom → append next month
+    if (scrollHeight - scrollTop - clientHeight < threshold) {
       isLoading = true;
-      const prevHeight = container.scrollHeight;
-      loadPreviousMonth(container, selectedDate, todayStr(), getWeekdayLabels());
-      const newHeight = container.scrollHeight;
-      container.scrollTop = scrollTop + (newHeight - prevHeight);
-      setTimeout(() => { isLoading = false; }, 80);
+      appendNextMonth(container, selectedDate);
+      requestAnimationFrame(() => {
+        isLoading = false;
+      });
+      return;
     }
 
-    // Check if scrolled to bottom (load next month)
-    if (scrollHeight - scrollTop - clientHeight <= 5) {
+    // Scrolled to top → prepend previous month
+    if (scrollTop < threshold) {
       isLoading = true;
-      const firstBlock = container.querySelector('.month-block') as HTMLElement;
-      const firstBlockHeight = firstBlock ? firstBlock.offsetHeight : 0;
-      loadNextMonth(container, selectedDate, todayStr(), getWeekdayLabels());
-      container.scrollTop = Math.max(0, scrollTop - firstBlockHeight);
-      setTimeout(() => { isLoading = false; }, 80);
+      const prevHeight = scrollHeight;
+      prependPrevMonth(container, selectedDate);
+      // Adjust scroll position so content doesn't jump
+      requestAnimationFrame(() => {
+        const newHeight = container.scrollHeight;
+        container.scrollTop = scrollTop + (newHeight - prevHeight);
+        isLoading = false;
+      });
+      return;
     }
-  });
+  }, { passive: true });
 
   // Day cell click
   document.querySelectorAll('.cal-day-cell').forEach(cell => {
@@ -275,69 +273,33 @@ function todayStr(): string {
   return formatDateStr(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
-function loadPreviousMonth(
-  container: HTMLElement,
-  selectedDate: string,
-  todayStr: string,
-  weekdays: string[],
-): void {
-  // Move range start back by 1 month using Date math
-  const newStart = new Date(rangeStartYear, rangeStartMonth - 1, 1);
-  rangeStartMonth = newStart.getMonth();
-  rangeStartYear = newStart.getFullYear();
+function appendNextMonth(container: HTMLElement, selectedDate: string): void {
+  const nextDate = new Date(rangeEndYear, rangeEndMonth + 1, 1);
+  rangeEndYear = nextDate.getFullYear();
+  rangeEndMonth = nextDate.getMonth();
 
   const now = new Date();
-  const m = rangeStartMonth;
-  const y = rangeStartYear;
-  const isCurrentMonth = (y === now.getFullYear() && m === now.getMonth());
+  const isCurrentMonth = (rangeEndYear === now.getFullYear() && rangeEndMonth === now.getMonth());
+  const weekdays = getWeekdayLabels();
+  const ts = todayStr();
 
-  const monthHTML = renderMonthBlock(y, m, selectedDate, todayStr, weekdays, isCurrentMonth);
-
-  // Insert at the beginning
-  container.insertAdjacentHTML('afterbegin', monthHTML);
-
-  // Remove the last month block to keep VISIBLE_MONTHS count
-  const blocks = container.querySelectorAll('.month-block');
-  if (blocks.length > VISIBLE_MONTHS) {
-    blocks[blocks.length - 1].remove();
-  }
-
-  // Rebind events for new cells
+  const html = renderMonthBlock(rangeEndYear, rangeEndMonth, selectedDate, ts, weekdays, isCurrentMonth);
+  container.insertAdjacentHTML('beforeend', html);
   rebindCellEvents(container, selectedDate);
 }
 
-function loadNextMonth(
-  container: HTMLElement,
-  selectedDate: string,
-  todayStr: string,
-  weekdays: string[],
-): void {
-  // Calculate the next month after current range using Date math
-  const endMonth = rangeStartMonth + VISIBLE_MONTHS; // 0-based month index from rangeStartYear
-  const nextDate = new Date(rangeStartYear, endMonth, 1);
-  const nextY = nextDate.getFullYear();
-  const nextM = nextDate.getMonth();
+function prependPrevMonth(container: HTMLElement, selectedDate: string): void {
+  const prevDate = new Date(rangeStartYear, rangeStartMonth - 1, 1);
+  rangeStartYear = prevDate.getFullYear();
+  rangeStartMonth = prevDate.getMonth();
 
   const now = new Date();
-  const isCurrentMonth = (nextY === now.getFullYear() && nextM === now.getMonth());
+  const isCurrentMonth = (rangeStartYear === now.getFullYear() && rangeStartMonth === now.getMonth());
+  const weekdays = getWeekdayLabels();
+  const ts = todayStr();
 
-  const monthHTML = renderMonthBlock(nextY, nextM, selectedDate, todayStr, weekdays, isCurrentMonth);
-
-  // Append at the end
-  container.insertAdjacentHTML('beforeend', monthHTML);
-
-  // Remove the first month block to keep VISIBLE_MONTHS count
-  const blocks = container.querySelectorAll('.month-block');
-  if (blocks.length > VISIBLE_MONTHS) {
-    blocks[0].remove();
-  }
-
-  // Update range start to shift forward by 1 month using Date math
-  const newStart = new Date(rangeStartYear, rangeStartMonth + 1, 1);
-  rangeStartMonth = newStart.getMonth();
-  rangeStartYear = newStart.getFullYear();
-
-  // Rebind events for new cells
+  const html = renderMonthBlock(rangeStartYear, rangeStartMonth, selectedDate, ts, weekdays, isCurrentMonth);
+  container.insertAdjacentHTML('afterbegin', html);
   rebindCellEvents(container, selectedDate);
 }
 
@@ -352,7 +314,6 @@ function rebindCellEvents(container: HTMLElement, selectedDate: string): void {
     el.addEventListener('click', () => {
       const date = el.dataset.date;
       if (date) {
-        // Update selected state
         container.querySelectorAll('.cal-day-cell').forEach(c => {
           const ce = c as HTMLElement;
           const isTodayCell = ce.dataset.date === today;
@@ -375,7 +336,6 @@ function rebindCellEvents(container: HTMLElement, selectedDate: string): void {
 }
 
 export function updateCalendarDots(): void {
-  // Get all events and count by date
   const allEvents = getEvents();
   const eventCounts = new Map<string, number>();
   for (const e of allEvents) {
@@ -500,7 +460,6 @@ export function bindEventListEvents(
     });
   });
 
-  // Add event
   const addBtn = document.getElementById('event-add-btn');
   const input = document.getElementById('event-input') as HTMLInputElement;
   if (addBtn && input) {
@@ -522,7 +481,6 @@ export function bindEventListEvents(
     });
   }
 
-  // Event card drag
   document.querySelectorAll('.event-card').forEach(card => {
     const el = card as HTMLElement;
     el.addEventListener('dragstart', (e: DragEvent) => {
