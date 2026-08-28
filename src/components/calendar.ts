@@ -95,7 +95,7 @@ function buildDayCell(
 ): string {
   const colBg = colIndex % 2 === 1 ? 'bg-white/[0.02]' : '';
   const weekBg = isCurrentWeek ? 'bg-morandi-rose/[0.06]' : '';
-  const base = `calendar-day calendar-drop-zone flex flex-col items-start justify-start pt-1.5 pl-1.5 cursor-pointer transition-all duration-200 relative ${colBg} ${weekBg}`;
+  const base = `calendar-day calendar-drop-zone flex flex-col items-center justify-center cursor-pointer transition-all duration-200 relative ${colBg} ${weekBg}`;
 
   let state = '';
   if (isOtherMonth) {
@@ -113,12 +113,18 @@ function buildDayCell(
   let dotsHtml = '';
   if (!isOtherMonth && dotCount > 0) {
     const dot = '<div class="w-1 h-1 rounded-full bg-morandi-rose"></div>';
-    dotsHtml = '<div class="grid grid-cols-5 gap-px mt-0.5 w-7">' + dot.repeat(dotCount) + '</div>';
-  } else {
-    dotsHtml = '<div class="h-1.5"></div>';
+    dotsHtml = '<div class="grid grid-cols-5 gap-px w-7">' + dot.repeat(dotCount) + '</div>';
   }
 
-  return `<div class="${base} ${state}" data-date="${dateStr}"><span class="text-sm font-medium leading-none">${day}</span>${dotsHtml}</div>`;
+  const dateClass = isOtherMonth
+    ? 'text-morandi-border'
+    : isSelected
+      ? 'text-morandi-rose'
+      : isTodayCell
+        ? 'text-morandi-rose font-semibold'
+        : 'text-morandi-muted';
+
+  return `<div class="${base} ${state}" data-date="${dateStr}"><span class="absolute top-1 left-1.5 text-xs ${dateClass}">${day}</span>${dotsHtml}</div>`;
 }
 
 export function renderEventList(selectedDate: string): string {
