@@ -197,19 +197,29 @@ export function bindCalendarEvents(
   }
 
   // Infinite scroll: load more months when scrolling near edges
+  let isLoading = false;
   container.addEventListener('scroll', () => {
+    if (isLoading) return;
     const scrollTop = container.scrollTop;
     const scrollHeight = container.scrollHeight;
     const clientHeight = container.clientHeight;
 
     // Check if scrolled near top (load previous month)
-    if (scrollTop < 100) {
+    if (scrollTop < 50) {
+      isLoading = true;
+      const prevHeight = container.scrollHeight;
       loadPreviousMonth(container, selectedDate, todayStr(), getWeekdayLabels());
+      // Adjust scroll to keep position stable
+      const newHeight = container.scrollHeight;
+      container.scrollTop = scrollTop + (newHeight - prevHeight);
+      requestAnimationFrame(() => { isLoading = false; });
     }
 
     // Check if scrolled near bottom (load next month)
-    if (scrollHeight - scrollTop - clientHeight < 100) {
+    if (scrollHeight - scrollTop - clientHeight < 50) {
+      isLoading = true;
       loadNextMonth(container, selectedDate, todayStr(), getWeekdayLabels());
+      requestAnimationFrame(() => { isLoading = false; });
     }
   });
 
@@ -286,12 +296,6 @@ function loadPreviousMonth(
   const blocks = container.querySelectorAll('.month-block');
   if (blocks.length > VISIBLE_MONTHS) {
     blocks[blocks.length - 1].remove();
-  }
-
-  // Restore scroll position (add the height of the new block)
-  const newBlock = container.querySelector('.month-block') as HTMLElement;
-  if (newBlock) {
-    container.scrollTop = newBlock.offsetHeight;
   }
 
   // Rebind events for new cells
