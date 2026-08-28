@@ -79,6 +79,15 @@ export function saveTodos(todos: TodoItem[]): void {
   localStorage.setItem(TODO_KEY, JSON.stringify(todos));
 }
 
+export function moveEvent(eventId: string, newDate: string): void {
+  const events = getEvents();
+  const event = events.find((e: ScheduleEvent) => e.id === eventId);
+  if (event) {
+    event.date = newDate;
+    saveEvents(events);
+  }
+}
+
 export function addTodo(title: string): void {
   const todos = getTodos();
   todos.push({ id: generateId(), title, completed: false });

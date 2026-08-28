@@ -201,6 +201,7 @@ export function bindCalendarEvents(
   onNextMonth: () => void,
   onSelectDate: (date: string) => void,
   onDropTodo?: (date: string, todoId: string) => void,
+  onDropEvent?: (date: string, eventId: string) => void,
 ): void {
   document.getElementById('prev-month')?.addEventListener('click', onPrevMonth);
   document.getElementById('next-month')?.addEventListener('click', onNextMonth);
@@ -212,7 +213,7 @@ export function bindCalendarEvents(
     });
 
     // Drop zone events
-    if (onDropTodo) {
+    if (onDropTodo || onDropEvent) {
       el.addEventListener('dragover', (e) => {
         e.preventDefault();
         const dragEvent = e as DragEvent;
@@ -226,9 +227,20 @@ export function bindCalendarEvents(
         e.preventDefault();
         (el as HTMLElement).classList.remove('ring-1', 'ring-morandi-rose/50', 'bg-morandi-rose/10');
         const date = (el as HTMLElement).dataset.date;
-        const todoId = (e as DragEvent).dataTransfer?.getData('text/plain');
-        if (date && todoId) {
+        const dragData = (e as DragEvent).dataTransfer;
+        if (!date || !dragData) return;
+
+        // Todo dropped → create event
+        const todoId = dragData.getData('text/plain');
+        if (todoId && onDropTodo) {
           onDropTodo(date, todoId);
+          return;
+        }
+
+        // Event dropped → move event to new date
+        const eventId = dragData.getData('application/event');
+        if (eventId && onDropEvent) {
+          onDropEvent(date, eventId);
         }
       });
     }
