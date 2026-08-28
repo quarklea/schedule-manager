@@ -11,6 +11,13 @@ export function renderCalendar(year: number, month: number, selectedDate: string
   const now = new Date();
   const todayStr = formatDateStr(now.getFullYear(), now.getMonth(), now.getDate());
 
+  // 计算当前周所在行（today 落在第几行）
+  let currentWeekRow = -1;
+  if (now.getFullYear() === year && now.getMonth() === month) {
+    const todayCol = getFirstDayOfWeek(year, month) + (now.getDate() - 1);
+    currentWeekRow = Math.floor(todayCol / 7);
+  }
+
   let cells = '';
   let colIndex = 0;
 
@@ -18,7 +25,8 @@ export function renderCalendar(year: number, month: number, selectedDate: string
   for (let i = firstDay - 1; i >= 0; i--) {
     const day = prevMonthDays - i;
     const dateStr = formatDateStr(year, month - 1, day);
-    cells += buildDayCell(day, dateStr, true, false, false, false, colIndex % 7);
+    const rowIdx = Math.floor(colIndex / 7);
+    cells += buildDayCell(day, dateStr, true, false, false, false, colIndex % 7, rowIdx === currentWeekRow);
     colIndex++;
   }
 
@@ -28,7 +36,8 @@ export function renderCalendar(year: number, month: number, selectedDate: string
     const hasEvents = datesWithEvents.has(dateStr);
     const isSelected = dateStr === selectedDate;
     const isTodayCell = dateStr === todayStr;
-    cells += buildDayCell(day, dateStr, false, hasEvents, isSelected, isTodayCell, colIndex % 7);
+    const rowIdx = Math.floor(colIndex / 7);
+    cells += buildDayCell(day, dateStr, false, hasEvents, isSelected, isTodayCell, colIndex % 7, rowIdx === currentWeekRow);
     colIndex++;
   }
 
@@ -37,7 +46,8 @@ export function renderCalendar(year: number, month: number, selectedDate: string
   const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
   for (let day = 1; day <= remaining; day++) {
     const dateStr = formatDateStr(year, month + 1, day);
-    cells += buildDayCell(day, dateStr, true, false, false, false, colIndex % 7);
+    const rowIdx = Math.floor(colIndex / 7);
+    cells += buildDayCell(day, dateStr, true, false, false, false, colIndex % 7, rowIdx === currentWeekRow);
     colIndex++;
   }
 
@@ -81,9 +91,11 @@ function buildDayCell(
   isSelected: boolean,
   isTodayCell: boolean,
   colIndex: number,
+  isCurrentWeek: boolean,
 ): string {
   const colBg = colIndex % 2 === 1 ? 'bg-white/[0.02]' : '';
-  const base = `calendar-day flex flex-col items-center justify-center py-2.5 rounded-lg cursor-pointer transition-all duration-200 relative mx-0.5 ${colBg}`;
+  const weekBg = isCurrentWeek ? 'bg-indigo-500/[0.06]' : '';
+  const base = `calendar-day flex flex-col items-center justify-center py-2.5 rounded-lg cursor-pointer transition-all duration-200 relative mx-0.5 ${colBg} ${weekBg}`;
 
   let state = '';
   if (isOtherMonth) {
