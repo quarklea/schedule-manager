@@ -2,22 +2,22 @@ import { getWeekdayLabels, getMonthName, formatDateStr, getDaysInMonth, getFirst
 import { getEventCountByDate, getEventsByDate, getEvents } from '../storage';
 import type { ScheduleEvent } from '../types';
 
-const MONTHS_TO_SHOW = 12;
+const MONTHS_TO_SHOW = 60;
 
 export function renderCalendar(year: number, month: number, selectedDate: string): string {
   const now = new Date();
   const todayStr = formatDateStr(now.getFullYear(), now.getMonth(), now.getDate());
   const weekdays = getWeekdayLabels();
 
-  // Show 12 months: 6 before current, current, 5 after
-  const startYear = month - 6 < 0 ? year - 1 + Math.floor((month - 6 + 12) / 12) : year + Math.floor((month - 6) / 12);
-  const startMonth = ((month - 6) % 12 + 12) % 12;
+  // Show 60 months (5 years): 30 before current, current, 29 after
+  const startYear = month - 30 < 0 ? year - 1 + Math.floor((month - 30 + 12) / 12) : year + Math.floor((month - 30) / 12);
+  const startMonth = ((month - 30) % 12 + 12) % 12;
 
   let monthsHTML = '';
   for (let i = 0; i < MONTHS_TO_SHOW; i++) {
     const m = (startMonth + i) % 12;
     const y = startYear + Math.floor((startMonth + i) / 12);
-    monthsHTML += renderMonthBlock(y, m, selectedDate, todayStr, weekdays, i === 6);
+    monthsHTML += renderMonthBlock(y, m, selectedDate, todayStr, weekdays, i === 30);
   }
 
   return `
