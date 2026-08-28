@@ -2,21 +2,35 @@ import { getWeekdayLabels, getMonthName, formatDateStr, getDaysInMonth, getFirst
 import { getEventCountByDate, getEventsByDate, getEvents } from '../storage';
 import type { ScheduleEvent } from '../types';
 
-const MONTHS_TO_SHOW = 60;
-const START_YEAR = 2026;
-const START_MONTH = 7; // August (0-indexed)
+const VISIBLE_MONTHS = 3;
+
+// Track the current range of months being displayed
+let rangeStartYear: number;
+let rangeStartMonth: number;
+
+function initRange(): void {
+  const now = new Date();
+  // Start from current month - 1
+  rangeStartMonth = now.getMonth() - 1;
+  rangeStartYear = now.getFullYear();
+  if (rangeStartMonth < 0) {
+    rangeStartMonth += 12;
+    rangeStartYear -= 1;
+  }
+}
 
 export function renderCalendar(year: number, month: number, selectedDate: string): string {
   const now = new Date();
   const todayStr = formatDateStr(now.getFullYear(), now.getMonth(), now.getDate());
   const weekdays = getWeekdayLabels();
 
-  // Show 60 months (5 years) starting from August 2026
+  initRange();
+
   let monthsHTML = '';
-  for (let i = 0; i < MONTHS_TO_SHOW; i++) {
-    const m = (START_MONTH + i) % 12;
-    const y = START_YEAR + Math.floor((START_MONTH + i) / 12);
-    const isCurrentMonth = (y === year && m === month);
+  for (let i = 0; i < VISIBLE_MONTHS; i++) {
+    const m = (rangeStartMonth + i) % 12;
+    const y = rangeStartYear + Math.floor((rangeStartMonth + i) / 12);
+    const isCurrentMonth = (y === now.getFullYear() && m === now.getMonth());
     monthsHTML += renderMonthBlock(y, m, selectedDate, todayStr, weekdays, isCurrentMonth);
   }
 
@@ -48,95 +62,112 @@ function renderMonthBlock(
   const eventCounts = getEventCountByDate(year, month);
 
   // Weekday header
-  const weekdayHeader = weekdays
-    .map((d, i) => {
-      const colBg = i % 2 === 1 ? 'bg-white/[0.02]' : '';
-      return `<div class="text-center text-xs font-medium text-morandi-dim py-2 ${colBg}">${d}</div>`;
-    })
-    .join('');
+  const weekdayHeader = weekdays.map((d, i) => {
+    const bg = i % 2 === 1 ? 'bg-white/[0.02]' : '';
+    return `<div class="py-1.5 text-center text-[0.65rem] text-morandi-text-secondary ${bg}">${d}</div>`;
+  }).join('');
 
-  // Build cells
-  let cells = '';
-  let colIndex = 0;
+  // Calendar grid
+  let cellsHTML = '';
+  const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
 
-  // Previous month trailing days
-  for (let i = firstDay - 1; i >= 0; i--) {
-    const day = prevDaysInMonth - i;
-    const dateStr = formatDateStr(prevYear, prevMonth, day);
-    const count = getEventCountByDate(prevYear, prevMonth).get(dateStr) ?? 0;
-    cells += buildDayCell(day, dateStr, true, count, false, false, colIndex % 7);
-    colIndex++;
+  for (let i = 0; i < totalCells; i++) {
+    const col = i % 7;
+    const colBg = col % 2 === 1 ? 'bg-white/[0.02]' : '';
+
+    if (i < firstDay) {
+      // Previous month days
+      const prevDate = prevDaysInMonth - firstDay + i + 1;
+      const dateStr = formatDateStr(prevYear, prevMonth, prevDate);
+      const count = eventCounts.get(dateStr) || 0;
+      cellsHTML += buildDayCell(prevDate, dateStr, count, selectedDate, todayStr, true, colBg, year, month);
+    } else if (i >= firstDay + daysInMonth) {
+      // Next month days
+      const nextDate = i - firstDay - daysInMonth + 1;
+      const dateStr = formatDateStr(nextYear, nextMonth, nextDate);
+      const count = eventCounts.get(dateStr) || 0;
+      cellsHTML += buildDayCell(nextDate, dateStr, count, selectedDate, todayStr, true, colBg, year, month);
+    } else {
+      // Current month days
+      const date = i - firstDay + 1;
+      const dateStr = formatDateStr(year, month, date);
+      const count = eventCounts.get(dateStr) || 0;
+      const isToday = dateStr === todayStr;
+      cellsHTML += buildDayCell(date, dateStr, count, selectedDate, todayStr, false, colBg, year, month);
+    }
   }
 
-  // Current month days
-  for (let day = 1; day <= daysInMonth; day++) {
-    const dateStr = formatDateStr(year, month, day);
-    const count = eventCounts.get(dateStr) ?? 0;
-    const isSelected = dateStr === selectedDate;
-    const isTodayCell = dateStr === todayStr;
-    cells += buildDayCell(day, dateStr, false, count, isSelected, isTodayCell, colIndex % 7);
-    colIndex++;
-  }
-
-  // Next month leading days
-  const totalCells = firstDay - 1 + daysInMonth;
-  const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
-  for (let day = 1; day <= remaining; day++) {
-    const dateStr = formatDateStr(nextYear, nextMonth, day);
-    const count = getEventCountByDate(nextYear, nextMonth).get(dateStr) ?? 0;
-    cells += buildDayCell(day, dateStr, true, count, false, false, colIndex % 7);
-    colIndex++;
-  }
-
-  const monthName = getMonthName(month);
   const highlightBg = isCurrentMonth ? 'bg-morandi-rose/[0.04]' : '';
+  const monthLabel = `${String(month + 1).padStart(2, '0')}`;
 
   return `
     <div class="month-block ${highlightBg}" data-year="${year}" data-month="${month}">
-      <div class="flex items-center justify-between px-5 py-2.5">
-        <span class="text-lg font-bold text-morandi-text/80 tracking-tight">${year}年${monthName}</span>
+      <div class="px-3 pt-3 pb-1">
+        <span class="text-2xl font-light text-morandi-text-primary">${monthLabel}</span>
       </div>
-      <div class="grid grid-cols-7 border-b border-morandi-border/20 px-1">
+      <div class="grid grid-cols-7 border-b border-morandi-border/40 px-1">
         ${weekdayHeader}
       </div>
-      <div class="grid grid-cols-7 auto-rows-fr px-1">
-        ${cells}
+      <div id="calendar-grid" class="grid grid-cols-7 flex-1 auto-rows-fr px-1">
+        ${cellsHTML}
       </div>
     </div>
   `;
 }
 
 function buildDayCell(
-  day: number,
+  date: number,
   dateStr: string,
-  isOtherMonth: boolean,
   eventCount: number,
-  isSelected: boolean,
-  isToday: boolean,
-  colIndex: number,
+  selectedDate: string,
+  todayStr: string,
+  isOtherMonth: boolean,
+  colBg: string,
+  year: number,
+  month: number,
 ): string {
-  const colBg = colIndex % 2 === 1 ? 'bg-white/[0.02]' : '';
-  const dimClass = isOtherMonth ? 'text-morandi-dim/40' : '';
-  const todayClass = isToday ? 'text-morandi-rose font-bold' : '';
-  const todayBg = isToday ? 'bg-morandi-rose/15 ring-2 ring-morandi-rose/50 rounded-lg' : '';
-  const selectedClass = isSelected ? 'bg-morandi-rose/20' : '';
+  const isToday = dateStr === todayStr;
+  const isSelected = dateStr === selectedDate;
 
-  const dots = Array.from({ length: Math.min(eventCount, 25) }, () =>
-    `<span class="w-1 h-1 rounded-full bg-morandi-rose inline-block"></span>`
-  ).join('');
+  let cellBg = colBg;
+  let textClass = 'text-morandi-text-primary';
+  let ringClass = '';
+
+  if (isOtherMonth) {
+    textClass = 'text-morandi-text-dim';
+  }
+
+  if (isToday) {
+    cellBg = 'bg-morandi-rose/15';
+    textClass = 'text-morandi-rose font-bold';
+    ringClass = 'ring-2 ring-morandi-rose/50 rounded-lg';
+  }
+
+  if (isSelected && !isToday) {
+    cellBg = 'bg-morandi-rose/20';
+  }
+
+  // Dots
+  let dotsHTML = '';
+  if (eventCount > 0) {
+    const maxDots = Math.min(eventCount, 25);
+    const dotItems: string[] = [];
+    for (let i = 0; i < maxDots; i++) {
+      dotItems.push(`<div class="w-1 h-1 rounded-full bg-morandi-accent"></div>`);
+    }
+    dotsHTML = `<div class="grid grid-cols-5 gap-1 w-10 mt-0.5">${dotItems.join('')}</div>`;
+  }
 
   return `
-    <div class="cal-day-cell relative flex flex-col items-center justify-center min-h-[52px] cursor-pointer hover:bg-white/[0.04] ${colBg} ${todayBg} ${selectedClass}"
-         data-date="${dateStr}" draggable="false">
-      <span class="absolute top-1 left-1.5 text-sm ${dimClass} ${todayClass}">${day}</span>
-      ${eventCount > 0 ? `<div class="flex flex-wrap justify-center gap-1 w-10">${dots}</div>` : ''}
+    <div class="cal-day-cell relative flex flex-col items-center justify-center min-h-[44px] cursor-pointer hover:bg-white/[0.04] ${cellBg} ${ringClass}"
+         data-date="${dateStr}" data-year="${year}" data-month="${month}">
+      <span class="absolute top-1 left-1.5 text-xs ${textClass}">${date}</span>
+      ${dotsHTML}
     </div>
   `;
 }
 
 export function bindCalendarEvents(
-  year: number,
-  month: number,
   selectedDate: string,
   onSelectDate: (date: string) => void,
   onDragStartTodo: (e: DragEvent, date: string, todoId: string) => void,
@@ -144,28 +175,43 @@ export function bindCalendarEvents(
   onDropEvent: (date: string, eventId: string) => void,
   onAddEvent: (title: string) => void,
 ): void {
-  // Scroll to current month block only on initial load
   const container = document.getElementById('calendar-container');
-  if (container && !container.dataset.scrolled) {
+  if (!container) return;
+
+  // Scroll to current month block only on initial load
+  if (!container.dataset.scrolled) {
     container.dataset.scrolled = 'true';
     const monthBlocks = container.querySelectorAll('.month-block');
     const now = new Date();
-    let currentBlockIndex = -1;
     for (let i = 0; i < monthBlocks.length; i++) {
       const block = monthBlocks[i] as HTMLElement;
       const by = parseInt(block.dataset.year || '0');
       const bm = parseInt(block.dataset.month || '0');
       if (by === now.getFullYear() && bm === now.getMonth()) {
-        currentBlockIndex = i;
+        setTimeout(() => {
+          (monthBlocks[i] as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
         break;
       }
     }
-    if (currentBlockIndex >= 0 && monthBlocks[currentBlockIndex]) {
-      setTimeout(() => {
-        (monthBlocks[currentBlockIndex] as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 100);
-    }
   }
+
+  // Infinite scroll: load more months when scrolling near edges
+  container.addEventListener('scroll', () => {
+    const scrollTop = container.scrollTop;
+    const scrollHeight = container.scrollHeight;
+    const clientHeight = container.clientHeight;
+
+    // Check if scrolled near top (load previous month)
+    if (scrollTop < 100) {
+      loadPreviousMonth(container, selectedDate, todayStr(), getWeekdayLabels());
+    }
+
+    // Check if scrolled near bottom (load next month)
+    if (scrollHeight - scrollTop - clientHeight < 100) {
+      loadNextMonth(container, selectedDate, todayStr(), getWeekdayLabels());
+    }
+  });
 
   // Day cell click
   document.querySelectorAll('.cal-day-cell').forEach(cell => {
@@ -208,6 +254,112 @@ export function bindCalendarEvents(
   });
 }
 
+function todayStr(): string {
+  const now = new Date();
+  return formatDateStr(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+function loadPreviousMonth(
+  container: HTMLElement,
+  selectedDate: string,
+  todayStr: string,
+  weekdays: string[],
+): void {
+  // Move range start back by 1 month
+  rangeStartMonth--;
+  if (rangeStartMonth < 0) {
+    rangeStartMonth += 12;
+    rangeStartYear--;
+  }
+
+  const now = new Date();
+  const m = rangeStartMonth;
+  const y = rangeStartYear;
+  const isCurrentMonth = (y === now.getFullYear() && m === now.getMonth());
+
+  const monthHTML = renderMonthBlock(y, m, selectedDate, todayStr, weekdays, isCurrentMonth);
+
+  // Insert at the beginning
+  container.insertAdjacentHTML('afterbegin', monthHTML);
+
+  // Remove the last month block to keep VISIBLE_MONTHS count
+  const blocks = container.querySelectorAll('.month-block');
+  if (blocks.length > VISIBLE_MONTHS) {
+    blocks[blocks.length - 1].remove();
+  }
+
+  // Restore scroll position (add the height of the new block)
+  const newBlock = container.querySelector('.month-block') as HTMLElement;
+  if (newBlock) {
+    container.scrollTop = newBlock.offsetHeight;
+  }
+
+  // Rebind events for new cells
+  rebindCellEvents(container, selectedDate);
+}
+
+function loadNextMonth(
+  container: HTMLElement,
+  selectedDate: string,
+  todayStr: string,
+  weekdays: string[],
+): void {
+  // Calculate the next month after current range
+  const endMonth = rangeStartMonth + VISIBLE_MONTHS;
+  const nextM = endMonth % 12;
+  const nextY = rangeStartYear + Math.floor(endMonth / 12);
+
+  const now = new Date();
+  const isCurrentMonth = (nextY === now.getFullYear() && nextM === now.getMonth());
+
+  const monthHTML = renderMonthBlock(nextY, nextM, selectedDate, todayStr, weekdays, isCurrentMonth);
+
+  // Append at the end
+  container.insertAdjacentHTML('beforeend', monthHTML);
+
+  // Remove the first month block to keep VISIBLE_MONTHS count
+  const blocks = container.querySelectorAll('.month-block');
+  if (blocks.length > VISIBLE_MONTHS) {
+    blocks[0].remove();
+  }
+
+  // Rebind events for new cells
+  rebindCellEvents(container, selectedDate);
+}
+
+function rebindCellEvents(container: HTMLElement, selectedDate: string): void {
+  const today = todayStr();
+
+  container.querySelectorAll('.cal-day-cell').forEach(cell => {
+    const el = cell as HTMLElement;
+    if (el.dataset.bound) return;
+    el.dataset.bound = 'true';
+
+    el.addEventListener('click', () => {
+      const date = el.dataset.date;
+      if (date) {
+        // Update selected state
+        container.querySelectorAll('.cal-day-cell').forEach(c => {
+          const ce = c as HTMLElement;
+          const isTodayCell = ce.dataset.date === today;
+          if (!isTodayCell) {
+            ce.classList.remove('bg-morandi-rose/20');
+          }
+        });
+        el.classList.add('bg-morandi-rose/20');
+      }
+    });
+
+    el.addEventListener('dragover', (e: DragEvent) => {
+      e.preventDefault();
+      el.classList.add('ring-1', 'ring-morandi-rose/50');
+    });
+    el.addEventListener('dragleave', () => {
+      el.classList.remove('ring-1', 'ring-morandi-rose/50');
+    });
+  });
+}
+
 export function updateCalendarDots(): void {
   // Get all events and count by date
   const allEvents = getEvents();
@@ -217,162 +369,141 @@ export function updateCalendarDots(): void {
   }
   document.querySelectorAll('.cal-day-cell').forEach((cell) => {
     const el = cell as HTMLElement;
-    const dateStr = el.dataset.date;
-    if (!dateStr) return;
-    const count = eventCounts.get(dateStr) || 0;
-    // Update dots
-    const existingDots = el.querySelector('.event-dots');
-    if (count > 0) {
-      const dots = Array.from({ length: Math.min(count, 25) }, () =>
-        `<span class="w-1 h-1 rounded-full bg-morandi-rose inline-block"></span>`
-      ).join('');
-      if (existingDots) {
-        existingDots.innerHTML = dots;
-      } else {
-        const dotsDiv = document.createElement('div');
-        dotsDiv.className = 'event-dots flex flex-wrap justify-center gap-1 w-10';
-        dotsDiv.innerHTML = dots;
-        el.appendChild(dotsDiv);
-      }
+    const date = el.dataset.date;
+    if (!date) return;
+    const count = eventCounts.get(date) || 0;
+    const dotsContainer = el.querySelector('.grid.grid-cols-5');
+    if (!dotsContainer) return;
+
+    if (count === 0) {
+      dotsContainer.remove();
     } else {
-      if (existingDots) {
-        existingDots.remove();
+      const maxDots = Math.min(count, 25);
+      const dotItems: string[] = [];
+      for (let i = 0; i < maxDots; i++) {
+        dotItems.push(`<div class="w-1 h-1 rounded-full bg-morandi-accent"></div>`);
       }
+      dotsContainer.innerHTML = dotItems.join('');
     }
   });
 }
 
 export function renderEventList(
-  year: number,
-  month: number,
   selectedDate: string,
-  onSelectDate: (date: string) => void,
-  onToggleComplete: (id: string) => void,
-  onDeleteEvent: (id: string) => void,
-  onEditEvent: (id: string, title: string) => void,
-  onAddEvent: (title: string) => void,
+  events: ScheduleEvent[],
+  onToggle: (id: string) => void,
+  onEdit: (id: string) => void,
+  onDelete: (id: string) => void,
   onDragStartEvent: (e: DragEvent, eventId: string) => void,
-  onDropTodo: (eventId: string) => void,
+  onAddEvent: (title: string) => void,
+  onDropEvent: (date: string, eventId: string) => void,
+  onDragStartTodo: (e: DragEvent, todoId: string) => void,
+  onDropTodo: (e: DragEvent, todoId: string) => void,
 ): string {
-  const events = getEventsByDate(selectedDate);
-  events.sort((a: ScheduleEvent, b: ScheduleEvent) => (a.time || '').localeCompare(b.time || ''));
-
   const dateObj = new Date(selectedDate + 'T00:00:00');
-  const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-  const dateLabel = `${dateObj.getMonth() + 1}月${dateObj.getDate()}日 ${weekdays[dateObj.getDay()]}`;
+  const month = dateObj.getMonth() + 1;
+  const day = dateObj.getDate();
+  const weekdays = getWeekdayLabels();
+  const weekdayName = weekdays[dateObj.getDay() === 0 ? 6 : dateObj.getDay() - 1];
+  const dateLabel = `${month}月${day}日 ${weekdayName}`;
 
-  const eventCards = events.map(e => {
-    const doneClass = e.completed ? 'line-through text-morandi-dim/50' : 'text-morandi-text';
-    const checkBg = e.completed ? 'bg-morandi-sage border-morandi-sage' : 'border-morandi-border';
-    const checkIcon = e.completed
-      ? `<svg class="w-3 h-3 text-[#1a1816]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`
-      : '';
-    return `
-      <div class="event-card flex items-center gap-3 px-3 py-2.5 rounded-lg bg-morandi-surface/50 hover:bg-morandi-surface group transition-colors duration-200 cursor-grab active:cursor-grabbing"
-           data-event-id="${e.id}" draggable="true">
-        <button class="toggle-btn flex-shrink-0 w-5 h-5 rounded border ${checkBg} flex items-center justify-center transition-colors duration-200"
-                data-id="${e.id}">${checkIcon}</button>
-        <span class="flex-1 text-sm ${doneClass} truncate">${e.title}</span>
-        <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-          <button class="edit-btn w-6 h-6 rounded flex items-center justify-center text-morandi-dim hover:text-morandi-text hover:bg-white/5 transition-colors"
-                  data-id="${e.id}" title="编辑">
+  const sorted = [...events].sort((a: ScheduleEvent, b: ScheduleEvent) => (a.time || '').localeCompare(b.time || ''));
+
+  let eventsHTML = '';
+  for (const event of sorted) {
+    const completedClass = event.completed ? 'line-through text-morandi-text-dim' : 'text-morandi-text-primary';
+    eventsHTML += `
+      <div class="event-card group flex items-center gap-2.5 py-2.5 px-3 rounded-lg hover:bg-white/[0.03] transition-colors cursor-grab"
+           data-event-id="${event.id}" draggable="true">
+        <button class="toggle-btn flex-shrink-0 w-4.5 h-4.5 rounded border ${event.completed ? 'bg-morandi-success border-morandi-success' : 'border-morandi-border'} flex items-center justify-center transition-colors" data-id="${event.id}">
+          ${event.completed ? '<svg class="w-3 h-3 text-[#1a1816]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+        </button>
+        <span class="flex-1 text-sm ${completedClass}">${event.title}</span>
+        <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          <button class="edit-btn p-1 text-morandi-text-secondary hover:text-morandi-accent transition-colors" data-id="${event.id}">
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
           </button>
-          <button class="delete-btn w-6 h-6 rounded flex items-center justify-center text-morandi-dim hover:text-morandi-delete hover:bg-white/5 transition-colors"
-                  data-id="${e.id}" title="删除">
+          <button class="delete-btn p-1 text-morandi-text-secondary hover:text-morandi-delete transition-colors" data-id="${event.id}">
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
           </button>
         </div>
       </div>
     `;
-  }).join('');
+  }
 
-  const emptyState = events.length === 0
-    ? `<div class="flex flex-col items-center justify-center py-12 text-morandi-dim/40">
-         <svg class="w-12 h-12 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-         <span class="text-sm">暂无日程</span>
-       </div>`
-    : '';
+  const countText = sorted.length > 0 ? `${sorted.length} 项日程` : '暂无日程';
 
   return `
-    <div class="flex flex-col h-full min-w-0 bg-[#1a1816]">
-      <div class="flex flex-col items-center justify-center px-5 py-3 border-b border-morandi-border/30">
-        <h3 class="text-sm font-semibold text-morandi-text">${dateLabel}</h3>
-        <span class="text-xs text-morandi-dim mt-0.5">${events.length} 项日程</span>
+    <div class="flex flex-col h-full">
+      <div class="flex-shrink-0 py-3 text-center border-b border-morandi-border/40">
+        <div class="text-sm font-medium text-morandi-text-primary">${dateLabel}</div>
+        <div class="text-xs text-morandi-text-secondary mt-0.5">${countText}</div>
       </div>
-      <div id="event-list" class="flex-1 overflow-y-auto custom-scrollbar px-3 py-2 space-y-1.5">
-        ${emptyState}
-        ${eventCards}
+      <div class="flex-1 overflow-y-auto custom-scrollbar px-2 py-1 space-y-0.5">
+        ${sorted.length === 0 ? '<div class="flex items-center justify-center h-full text-morandi-text-dim text-sm">暂无日程</div>' : eventsHTML}
       </div>
-      <div class="px-3 py-2.5 border-t border-morandi-border/30">
-        <form id="event-add-form" class="flex gap-2">
-          <input id="event-title-input" type="text" placeholder="添加日程..."
-                 class="flex-1 bg-morandi-surface/60 border border-morandi-border/40 rounded-lg px-3 py-2 text-sm text-morandi-text placeholder-morandi-dim/50 outline-none focus:border-morandi-accent/50 transition-colors" />
-          <button type="submit"
-                  class="px-4 py-2 bg-morandi-accent/20 text-morandi-accent rounded-lg text-sm font-medium hover:bg-morandi-accent/30 transition-colors">添加</button>
-        </form>
+      <div class="flex-shrink-0 p-2 border-t border-morandi-border/40">
+        <div class="flex items-center gap-2">
+          <input type="text" id="event-input" placeholder="输入日程标题..." class="flex-1 bg-morandi-surface rounded-lg px-3 py-2 text-sm text-morandi-text-primary placeholder-morandi-text-dim border border-morandi-border/50 focus:outline-none focus:border-morandi-accent/50 transition-colors" />
+          <button id="event-add-btn" class="flex-shrink-0 px-3 py-2 bg-morandi-accent text-[#2a2725] text-sm font-medium rounded-lg hover:opacity-90 transition-opacity">添加</button>
+        </div>
       </div>
     </div>
   `;
 }
 
 export function bindEventListEvents(
-  year: number,
-  month: number,
-  selectedDate: string,
-  onSelectDate: (date: string) => void,
-  onToggleComplete: (id: string) => void,
-  onDeleteEvent: (id: string) => void,
-  onEditEvent: (id: string, title: string) => void,
-  onAddEvent: (title: string) => void,
+  onToggle: (id: string) => void,
+  onEdit: (id: string) => void,
+  onDelete: (id: string) => void,
   onDragStartEvent: (e: DragEvent, eventId: string) => void,
-  onDropTodo: (eventId: string) => void,
+  onAddEvent: (title: string) => void,
+  onDropEvent: (date: string, eventId: string) => void,
+  onDragStartTodo: (e: DragEvent, todoId: string) => void,
+  onDropTodo: (e: DragEvent, todoId: string) => void,
 ): void {
-  // Toggle complete
   document.querySelectorAll('.toggle-btn').forEach(btn => {
-    const el = btn as HTMLElement;
-    el.addEventListener('click', () => {
-      const id = el.dataset.id;
-      if (id) onToggleComplete(id);
+    (btn as HTMLElement).addEventListener('click', (e: Event) => {
+      e.stopPropagation();
+      const id = (btn as HTMLElement).dataset.id;
+      if (id) onToggle(id);
     });
   });
 
-  // Delete
-  document.querySelectorAll('.delete-btn').forEach(btn => {
-    const el = btn as HTMLElement;
-    el.addEventListener('click', () => {
-      const id = el.dataset.id;
-      if (id) onDeleteEvent(id);
-    });
-  });
-
-  // Edit
   document.querySelectorAll('.edit-btn').forEach(btn => {
-    const el = btn as HTMLElement;
-    el.addEventListener('click', () => {
-      const id = el.dataset.id;
-      if (id) {
-        const card = el.closest('.event-card') as HTMLElement;
-        const titleEl = card?.querySelector('span.flex-1');
-        const currentTitle = titleEl?.textContent || '';
-        const newTitle = prompt('编辑日程', currentTitle);
-        if (newTitle !== null && newTitle.trim()) {
-          onEditEvent(id, newTitle.trim());
-        }
-      }
+    (btn as HTMLElement).addEventListener('click', (e: Event) => {
+      e.stopPropagation();
+      const id = (btn as HTMLElement).dataset.id;
+      if (id) onEdit(id);
     });
   });
 
-  // Add event form
-  const form = document.getElementById('event-add-form') as HTMLFormElement;
-  const input = document.getElementById('event-title-input') as HTMLInputElement;
-  if (form && input) {
-    form.addEventListener('submit', (e: Event) => {
-      e.preventDefault();
+  document.querySelectorAll('.delete-btn').forEach(btn => {
+    (btn as HTMLElement).addEventListener('click', (e: Event) => {
+      e.stopPropagation();
+      const id = (btn as HTMLElement).dataset.id;
+      if (id) onDelete(id);
+    });
+  });
+
+  // Add event
+  const addBtn = document.getElementById('event-add-btn');
+  const input = document.getElementById('event-input') as HTMLInputElement;
+  if (addBtn && input) {
+    addBtn.addEventListener('click', () => {
       const title = input.value.trim();
       if (title) {
         onAddEvent(title);
         input.value = '';
+      }
+    });
+    input.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (e.key === 'Enter') {
+        const title = input.value.trim();
+        if (title) {
+          onAddEvent(title);
+          input.value = '';
+        }
       }
     });
   }

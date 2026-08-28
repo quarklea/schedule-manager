@@ -50,7 +50,7 @@ function render(): void {
             ${renderCalendar(state.year, state.month, state.selectedDate)}
           </div>
           <div id="event-list-panel" class="h-1/2 min-h-0">
-            ${renderEventList(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo)}
+            ${renderEventList(state.selectedDate, getEventsByDate(state.selectedDate), handleToggle, handleEdit, handleDelete, handleDragStartEvent, handleAddEvent, handleDropEvent, (_e: DragEvent, todoId: string) => handleDropTodo(_e, state.selectedDate, todoId), (_e: DragEvent, todoId: string) => handleDropTodo(_e, state.selectedDate, todoId))}
           </div>
         </div>
         <div class="w-1/2 min-h-0">
@@ -62,8 +62,8 @@ function render(): void {
   `;
 
   bindHeaderEvents(goCalendar, goStats);
-  bindCalendarEvents(state.year, state.month, state.selectedDate, selectDate, handleDropTodo, handleDragStartEvent, handleDropEvent, handleAddEvent);
-  bindEventListEvents(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
+  bindCalendarEvents(state.selectedDate, selectDate, handleDropTodo, handleDragStartEvent, handleDropEvent, handleAddEvent);
+  bindEventListEvents(handleToggle, handleEdit, handleDelete, handleDragStartEvent, handleAddEvent, handleDropEvent, (_e: DragEvent, todoId: string) => handleDropTodo(_e, state.selectedDate, todoId), (_e: DragEvent, todoId: string) => handleDropTodo(_e, state.selectedDate, todoId));
   bindTodoEvents(handleAddTodo, handleToggleTodo, handleDeleteTodo);
   bindTodoDropZone(handleDropEventToTodo);
 
@@ -121,8 +121,8 @@ function selectDate(date: string): void {
   // Re-render only the event list panel
   const eventListEl = document.getElementById('event-list-panel');
   if (eventListEl) {
-    eventListEl.innerHTML = renderEventList(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
-    bindEventListEvents(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
+    eventListEl.innerHTML = renderEventList(state.selectedDate, getEventsByDate(state.selectedDate), handleToggle, handleEdit, handleDelete, handleDragStartEvent, handleAddEvent, handleDropEvent, (_e: DragEvent, todoId: string) => handleDropTodo(_e, state.selectedDate, todoId), (_e: DragEvent, todoId: string) => handleDropTodo(_e, state.selectedDate, todoId));
+    bindEventListEvents(handleToggle, handleEdit, handleDelete, handleDragStartEvent, handleAddEvent, handleDropEvent, (_e: DragEvent, todoId: string) => handleDropTodo(_e, state.selectedDate, todoId), (_e: DragEvent, todoId: string) => handleDropTodo(_e, state.selectedDate, todoId));
   }
 }
 
@@ -139,8 +139,8 @@ function handleAddEvent(title: string): void {
   // Partial update: only refresh event list and dots
   const eventListEl = document.getElementById('event-list-panel');
   if (eventListEl) {
-    eventListEl.innerHTML = renderEventList(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
-    bindEventListEvents(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
+    eventListEl.innerHTML = renderEventList(state.selectedDate, getEventsByDate(state.selectedDate), handleToggle, handleEdit, handleDelete, handleDragStartEvent, handleAddEvent, handleDropEvent, (_e: DragEvent, todoId: string) => handleDropTodo(_e, state.selectedDate, todoId), (_e: DragEvent, todoId: string) => handleDropTodo(_e, state.selectedDate, todoId));
+    bindEventListEvents(handleToggle, handleEdit, handleDelete, handleDragStartEvent, handleAddEvent, handleDropEvent, (_e: DragEvent, todoId: string) => handleDropTodo(_e, state.selectedDate, todoId), (_e: DragEvent, todoId: string) => handleDropTodo(_e, state.selectedDate, todoId));
   }
   updateCalendarDots();
 }
