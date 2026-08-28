@@ -95,7 +95,6 @@ function renderMonthBlock(
     <div class="month-block ${highlightBg}">
       <div class="flex items-center justify-between px-5 py-2.5">
         <span class="text-lg font-bold text-morandi-text/80 tracking-tight">${year}年${monthName}</span>
-        ${isCurrentMonth ? '<span class="text-xs text-morandi-rose bg-morandi-rose/10 px-2 py-0.5 rounded-full">当前月份</span>' : ''}
       </div>
       <div class="grid grid-cols-7 border-b border-morandi-border/20 px-1">
         ${weekdayHeader}
