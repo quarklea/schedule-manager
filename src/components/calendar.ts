@@ -218,7 +218,11 @@ export function bindCalendarEvents(
     // Check if scrolled near bottom (load next month)
     if (scrollHeight - scrollTop - clientHeight < 50) {
       isLoading = true;
+      const firstBlock = container.querySelector('.month-block') as HTMLElement;
+      const firstBlockHeight = firstBlock ? firstBlock.offsetHeight : 0;
       loadNextMonth(container, selectedDate, todayStr(), getWeekdayLabels());
+      // Adjust scroll position since first block was removed
+      container.scrollTop = scrollTop - firstBlockHeight;
       requestAnimationFrame(() => { isLoading = false; });
     }
   });
