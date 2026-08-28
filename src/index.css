@@ -76,14 +76,14 @@ input[type="checkbox"] {
   grid-auto-rows: 1fr;
 }
 
-/* Cell flash animation on click */
+/* Cell flash animation on click - 0.5s per flash, 3s total */
 @keyframes cell-flash {
   0%, 100% { background-color: transparent; }
-  50% { background-color: rgba(196, 169, 144, 0.3); }
+  50% { background-color: rgba(196, 169, 144, 0.5); }
 }
 
 .flash {
-  animation: cell-flash 0.5s ease 6;
+  animation: cell-flash 0.5s ease-in-out 6;
 }
 
 /* Drag and drop */
