@@ -346,19 +346,26 @@ export function updateCalendarDots(): void {
     const date = el.dataset.date;
     if (!date) return;
     const count = eventCounts.get(date) || 0;
-    const dotsContainer = el.querySelector('.grid.grid-cols-5');
-    if (!dotsContainer) return;
+    let dotsContainer = el.querySelector('.grid.grid-cols-5') as HTMLElement | null;
 
     if (count === 0) {
-      dotsContainer.remove();
-    } else {
-      const maxDots = Math.min(count, 25);
-      const dotItems: string[] = [];
-      for (let i = 0; i < maxDots; i++) {
-        dotItems.push(`<div class="w-1 h-1 rounded-full bg-morandi-accent"></div>`);
-      }
-      dotsContainer.innerHTML = dotItems.join('');
+      if (dotsContainer) dotsContainer.remove();
+      return;
     }
+
+    // Create dots container if it doesn't exist
+    if (!dotsContainer) {
+      dotsContainer = document.createElement('div');
+      dotsContainer.className = 'grid grid-cols-5 gap-1 w-10 mt-0.5';
+      el.appendChild(dotsContainer);
+    }
+
+    const maxDots = Math.min(count, 25);
+    const dotItems: string[] = [];
+    for (let i = 0; i < maxDots; i++) {
+      dotItems.push(`<div class="w-1 h-1 rounded-full bg-morandi-accent"></div>`);
+    }
+    dotsContainer.innerHTML = dotItems.join('');
   });
 }
 
