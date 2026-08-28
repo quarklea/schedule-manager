@@ -50,7 +50,7 @@ function render(): void {
             ${renderCalendar(state.year, state.month, state.selectedDate)}
           </div>
           <div class="h-1/2 min-h-0">
-            ${renderEventList(state.selectedDate)}
+            ${renderEventList(state.selectedDate, getEventsByDate(state.selectedDate), handleToggle, handleEdit, handleDelete, handleEventToTodo, handleAddEvent)}
           </div>
         </div>
         <div class="w-1/2 min-h-0">
@@ -62,8 +62,8 @@ function render(): void {
   `;
 
   bindHeaderEvents(goCalendar, goStats);
-  bindCalendarEvents(prevMonth, nextMonth, selectDate, handleDropTodo, handleDropEvent);
-  bindEventListEvents(handleAddEvent, handleToggle, handleEdit, handleDelete, handleEventToTodo);
+  bindCalendarEvents(state.year, state.month, selectDate, prevMonth, nextMonth, handleDropEvent);
+  bindEventListEvents(handleToggle, handleEdit, handleDelete, handleEventToTodo, handleAddEvent);
   bindTodoEvents(handleAddTodo, handleToggleTodo, handleDeleteTodo);
   bindTodoDropZone(handleDropEventToTodo);
 
