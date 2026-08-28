@@ -396,8 +396,8 @@ export function renderEventList(
     eventsHTML += `
       <div class="event-card group flex items-center gap-2.5 py-2.5 px-3 rounded-lg hover:bg-white/[0.03] transition-colors cursor-grab"
            data-event-id="${event.id}" draggable="true">
-        <button class="toggle-btn flex-shrink-0 w-4.5 h-4.5 rounded border ${event.completed ? 'bg-morandi-success border-morandi-success' : 'border-morandi-border'} flex items-center justify-center transition-colors" data-id="${event.id}">
-          ${event.completed ? '<svg class="w-3 h-3 text-morandi-deep" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+        <button class="toggle-btn flex-shrink-0 w-4 h-4 rounded border-2 flex items-center justify-center transition-colors duration-200 ${event.completed ? 'bg-morandi-success border-morandi-success text-morandi-deep' : 'border-morandi-border hover:border-morandi-success'}" data-id="${event.id}">
+          ${event.completed ? '<svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
         </button>
         <span class="flex-1 text-sm ${completedClass}">${event.title}</span>
         <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
