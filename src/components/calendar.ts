@@ -8,6 +8,7 @@ export function renderCalendar(year: number, month: number, selectedDate: string
   const now = new Date();
   const todayStr = formatDateStr(now.getFullYear(), now.getMonth(), now.getDate());
   const weekdays = getWeekdayLabels();
+  const allEventCounts = getEventCountByDate();
 
   // Show 6 months: 3 before current, current, 2 after
   const startYear = month - 3 < 0 ? year - 1 + Math.floor((month - 3 + 12) / 12) : year + Math.floor((month - 3) / 12);
@@ -17,7 +18,7 @@ export function renderCalendar(year: number, month: number, selectedDate: string
   for (let i = 0; i < MONTHS_TO_SHOW; i++) {
     const m = (startMonth + i) % 12;
     const y = startYear + Math.floor((startMonth + i) / 12);
-    monthsHTML += renderMonthBlock(y, m, selectedDate, todayStr, weekdays, i === 3);
+    monthsHTML += renderMonthBlock(y, m, selectedDate, todayStr, weekdays, i === 3, allEventCounts);
   }
 
   return `
@@ -36,6 +37,7 @@ function renderMonthBlock(
   todayStr: string,
   weekdays: string[],
   isCurrentMonth: boolean,
+  allEventCounts: Map<string, number>,
 ): string {
   const daysInMonth = getDaysInMonth(year, month);
   const firstDay = getFirstDayOfWeek(year, month);
@@ -44,8 +46,6 @@ function renderMonthBlock(
   const prevDaysInMonth = getDaysInMonth(prevYear, prevMonth);
   const nextYear = month === 11 ? year + 1 : year;
   const nextMonth = month === 11 ? 0 : month + 1;
-
-  const eventCounts = getEventCountByDate(year, month);
 
   // Weekday header
   const weekdayHeader = weekdays
@@ -63,7 +63,7 @@ function renderMonthBlock(
   for (let i = firstDay - 1; i >= 0; i--) {
     const day = prevDaysInMonth - i;
     const dateStr = formatDateStr(prevYear, prevMonth, day);
-    const count = getEventCountByDate(prevYear, prevMonth).get(dateStr) ?? 0;
+    const count = allEventCounts.get(dateStr) ?? 0;
     cells += buildDayCell(day, dateStr, true, count, false, false, colIndex % 7);
     colIndex++;
   }
@@ -71,7 +71,7 @@ function renderMonthBlock(
   // Current month days
   for (let day = 1; day <= daysInMonth; day++) {
     const dateStr = formatDateStr(year, month, day);
-    const count = eventCounts.get(dateStr) ?? 0;
+    const count = allEventCounts.get(dateStr) ?? 0;
     const isSelected = dateStr === selectedDate;
     const isTodayCell = dateStr === todayStr;
     cells += buildDayCell(day, dateStr, false, count, isSelected, isTodayCell, colIndex % 7);
@@ -83,7 +83,7 @@ function renderMonthBlock(
   const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
   for (let day = 1; day <= remaining; day++) {
     const dateStr = formatDateStr(nextYear, nextMonth, day);
-    const count = getEventCountByDate(nextYear, nextMonth).get(dateStr) ?? 0;
+    const count = allEventCounts.get(dateStr) ?? 0;
     cells += buildDayCell(day, dateStr, true, count, false, false, colIndex % 7);
     colIndex++;
   }
@@ -118,134 +118,24 @@ function buildDayCell(
   const colBg = colIndex % 2 === 1 ? 'bg-white/[0.02]' : '';
   const dimClass = isOtherMonth ? 'text-morandi-dim/40' : '';
   const todayClass = isToday ? 'text-morandi-rose font-bold' : '';
-  const todayBg = isToday ? 'bg-morandi-rose/15 ring-2 ring-morandi-rose/50 rounded-lg' : '';
-  const selectedClass = isSelected ? 'bg-morandi-rose/20' : '';
+  const selectedClass = isSelected ? 'ring-1 ring-morandi-accent/60 bg-morandi-accent/[0.08]' : '';
 
   const dots = Array.from({ length: Math.min(eventCount, 25) }, () =>
     `<span class="w-1 h-1 rounded-full bg-morandi-rose inline-block"></span>`
   ).join('');
 
   return `
-    <div class="cal-day-cell relative flex flex-col items-center justify-center min-h-[52px] cursor-pointer hover:bg-white/[0.04] ${colBg} ${todayBg} ${selectedClass}"
-         data-date="${dateStr}" draggable="false">
-      <span class="absolute top-1 left-1.5 text-sm ${dimClass} ${todayClass}">${day}</span>
-      ${eventCount > 0 ? `<div class="flex flex-wrap justify-center gap-1 w-10">${dots}</div>` : ''}
+    <div class="cal-day-cell relative flex flex-col items-center justify-center p-1 border border-transparent hover:border-morandi-border/30 cursor-pointer transition-all duration-200 ${colBg} ${dimClass} ${selectedClass}"
+         data-date="${dateStr}" data-other-month="${isOtherMonth}">
+      <span class="text-xs ${todayClass}">${day}</span>
+      ${eventCount > 0 ? `<div class="event-dots flex flex-wrap justify-center gap-1 w-10">${dots}</div>` : ''}
     </div>
   `;
 }
 
-export function bindCalendarEvents(
-  year: number,
-  month: number,
-  selectedDate: string,
-  onSelectDate: (date: string) => void,
-  onDragStartTodo: (e: DragEvent, date: string, todoId: string) => void,
-  onDragStartEvent: (e: DragEvent, eventId: string) => void,
-  onDropEvent: (date: string, eventId: string) => void,
-  onAddEvent: (title: string) => void,
-): void {
-  // Scroll to current month block only on initial load
-  const container = document.getElementById('calendar-container');
-  if (container && !container.dataset.scrolled) {
-    container.dataset.scrolled = 'true';
-    const monthBlocks = container.querySelectorAll('.month-block');
-    const currentBlock = monthBlocks[3]; // 4th block is current month (index 3)
-    if (currentBlock) {
-      setTimeout(() => {
-        currentBlock.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 100);
-    }
-  }
-
-  // Day cell click
-  document.querySelectorAll('.cal-day-cell').forEach(cell => {
-    const el = cell as HTMLElement;
-    el.addEventListener('click', () => {
-      const date = el.dataset.date;
-      if (date) onSelectDate(date);
-    });
-
-    // Drop zone for todos and events
-    el.addEventListener('dragover', (e: DragEvent) => {
-      e.preventDefault();
-      el.classList.add('ring-1', 'ring-morandi-rose/50');
-    });
-    el.addEventListener('dragleave', () => {
-      el.classList.remove('ring-1', 'ring-morandi-rose/50');
-    });
-    el.addEventListener('drop', (e: DragEvent) => {
-      e.preventDefault();
-      el.classList.remove('ring-1', 'ring-morandi-rose/50');
-      const date = el.dataset.date;
-      if (!date) return;
-      const todoId = e.dataTransfer?.getData('text/plain');
-      if (todoId) onDragStartTodo(e, date, todoId);
-      const eventId = e.dataTransfer?.getData('application/event');
-      if (eventId && date) onDropEvent(date, eventId);
-    });
-  });
-
-  // Event card drag
-  document.querySelectorAll('.event-card').forEach(card => {
-    const el = card as HTMLElement;
-    el.addEventListener('dragstart', (e: DragEvent) => {
-      const id = el.dataset.eventId;
-      if (id) onDragStartEvent(e, id);
-    });
-    el.addEventListener('dragend', () => {
-      el.classList.remove('opacity-40');
-    });
-  });
-}
-
-export function updateCalendarDots(): void {
-  // Get all events and count by date
-  const allEvents = getEvents();
-  const eventCounts = new Map<string, number>();
-  for (const e of allEvents) {
-    eventCounts.set(e.date, (eventCounts.get(e.date) ?? 0) + 1);
-  }
-  document.querySelectorAll('.cal-day-cell').forEach((cell) => {
-    const el = cell as HTMLElement;
-    const dateStr = el.dataset.date;
-    if (!dateStr) return;
-    const count = eventCounts.get(dateStr) || 0;
-    // Update dots
-    const existingDots = el.querySelector('.event-dots');
-    if (count > 0) {
-      const dots = Array.from({ length: Math.min(count, 25) }, () =>
-        `<span class="w-1 h-1 rounded-full bg-morandi-rose inline-block"></span>`
-      ).join('');
-      if (existingDots) {
-        existingDots.innerHTML = dots;
-      } else {
-        const dotsDiv = document.createElement('div');
-        dotsDiv.className = 'event-dots flex flex-wrap justify-center gap-1 w-10';
-        dotsDiv.innerHTML = dots;
-        el.appendChild(dotsDiv);
-      }
-    } else {
-      if (existingDots) {
-        existingDots.remove();
-      }
-    }
-  });
-}
-
-export function renderEventList(
-  year: number,
-  month: number,
-  selectedDate: string,
-  onSelectDate: (date: string) => void,
-  onToggleComplete: (id: string) => void,
-  onDeleteEvent: (id: string) => void,
-  onEditEvent: (id: string, title: string) => void,
-  onAddEvent: (title: string) => void,
-  onDragStartEvent: (e: DragEvent, eventId: string) => void,
-  onDropTodo: (eventId: string) => void,
-): string {
+export function renderEventList(selectedDate: string): string {
   const events = getEventsByDate(selectedDate);
-  events.sort((a: ScheduleEvent, b: ScheduleEvent) => (a.time || '').localeCompare(b.time || ''));
+  events.sort((a, b) => (a.time || '').localeCompare(b.time || ''));
 
   const dateObj = new Date(selectedDate + 'T00:00:00');
   const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
@@ -294,29 +184,61 @@ export function renderEventList(
         ${emptyState}
         ${eventCards}
       </div>
-      <div class="px-3 py-2.5 border-t border-morandi-border/30">
-        <form id="event-add-form" class="flex gap-2">
-          <input id="event-title-input" type="text" placeholder="添加日程..."
-                 class="flex-1 bg-morandi-surface/60 border border-morandi-border/40 rounded-lg px-3 py-2 text-sm text-morandi-text placeholder-morandi-dim/50 outline-none focus:border-morandi-accent/50 transition-colors" />
-          <button type="submit"
-                  class="px-4 py-2 bg-morandi-accent/20 text-morandi-accent rounded-lg text-sm font-medium hover:bg-morandi-accent/30 transition-colors">添加</button>
-        </form>
-      </div>
     </div>
   `;
 }
 
-export function bindEventListEvents(
+export function bindCalendarEvents(
   year: number,
   month: number,
   selectedDate: string,
-  onSelectDate: (date: string) => void,
+  onSelectDate: (year: number, month: number, day: number) => void,
+  onDropEvent: (date: string, eventId: string) => void,
+): void {
+  // Calendar cell click
+  document.querySelectorAll('.cal-day-cell').forEach(cell => {
+    const el = cell as HTMLElement;
+    el.addEventListener('click', () => {
+      const dateStr = el.dataset.date;
+      if (dateStr) {
+        const parts = dateStr.split('-');
+        const y = parseInt(parts[0]);
+        const m = parseInt(parts[1]);
+        const d = parseInt(parts[2]);
+        onSelectDate(y, m, d);
+      }
+    });
+  });
+
+  // Drop zone for events
+  document.querySelectorAll('.cal-day-cell').forEach(cell => {
+    const el = cell as HTMLElement;
+    el.addEventListener('dragover', (e: DragEvent) => {
+      e.preventDefault();
+      e.dataTransfer!.dropEffect = 'move';
+      el.classList.add('bg-morandi-accent/10');
+    });
+    el.addEventListener('dragleave', () => {
+      el.classList.remove('bg-morandi-accent/10');
+    });
+    el.addEventListener('drop', (e: DragEvent) => {
+      e.preventDefault();
+      el.classList.remove('bg-morandi-accent/10');
+      const eventId = e.dataTransfer?.getData('application/event');
+      const dateStr = el.dataset.date;
+      if (eventId && dateStr) {
+        onDropEvent(dateStr, eventId);
+      }
+    });
+  });
+}
+
+export function bindEventListEvents(
+  selectedDate: string,
   onToggleComplete: (id: string) => void,
   onDeleteEvent: (id: string) => void,
-  onEditEvent: (id: string, title: string) => void,
-  onAddEvent: (title: string) => void,
-  onDragStartEvent: (e: DragEvent, eventId: string) => void,
-  onDropTodo: (eventId: string) => void,
+  onEditEvent: (event: ScheduleEvent) => void,
+  onDropEventToTodo: (eventId: string) => void,
 ): void {
   // Toggle complete
   document.querySelectorAll('.toggle-btn').forEach(btn => {
@@ -342,30 +264,12 @@ export function bindEventListEvents(
     el.addEventListener('click', () => {
       const id = el.dataset.id;
       if (id) {
-        const card = el.closest('.event-card') as HTMLElement;
-        const titleEl = card?.querySelector('span.flex-1');
-        const currentTitle = titleEl?.textContent || '';
-        const newTitle = prompt('编辑日程', currentTitle);
-        if (newTitle !== null && newTitle.trim()) {
-          onEditEvent(id, newTitle.trim());
-        }
+        const events = getEventsByDate(selectedDate);
+        const event = events.find(e => e.id === id);
+        if (event) onEditEvent(event);
       }
     });
   });
-
-  // Add event form
-  const form = document.getElementById('event-add-form') as HTMLFormElement;
-  const input = document.getElementById('event-title-input') as HTMLInputElement;
-  if (form && input) {
-    form.addEventListener('submit', (e: Event) => {
-      e.preventDefault();
-      const title = input.value.trim();
-      if (title) {
-        onAddEvent(title);
-        input.value = '';
-      }
-    });
-  }
 
   // Event card drag
   document.querySelectorAll('.event-card').forEach(card => {
@@ -374,11 +278,44 @@ export function bindEventListEvents(
       const id = el.dataset.eventId;
       if (id) {
         e.dataTransfer?.setData('application/event', id);
+        e.dataTransfer?.setData('application/todo-target', 'true');
         el.classList.add('opacity-40');
       }
     });
     el.addEventListener('dragend', () => {
       el.classList.remove('opacity-40');
     });
+  });
+}
+
+export function updateCalendarDots(): void {
+  const allEvents = getEvents();
+  const eventCounts = new Map<string, number>();
+  for (const e of allEvents) {
+    eventCounts.set(e.date, (eventCounts.get(e.date) ?? 0) + 1);
+  }
+  document.querySelectorAll('.cal-day-cell').forEach((cell) => {
+    const el = cell as HTMLElement;
+    const dateStr = el.dataset.date;
+    if (!dateStr) return;
+    const count = eventCounts.get(dateStr) || 0;
+    const existingDots = el.querySelector('.event-dots');
+    if (count > 0) {
+      const dots = Array.from({ length: Math.min(count, 25) }, () =>
+        `<span class="w-1 h-1 rounded-full bg-morandi-rose inline-block"></span>`
+      ).join('');
+      if (existingDots) {
+        existingDots.innerHTML = dots;
+      } else {
+        const dotsDiv = document.createElement('div');
+        dotsDiv.className = 'event-dots flex flex-wrap justify-center gap-1 w-10';
+        dotsDiv.innerHTML = dots;
+        el.appendChild(dotsDiv);
+      }
+    } else {
+      if (existingDots) {
+        existingDots.remove();
+      }
+    }
   });
 }

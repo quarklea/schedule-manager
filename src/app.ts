@@ -1,6 +1,6 @@
 import type { ScheduleEvent, ViewMode } from './types';
-import { getEventsByDate, addEvent, updateEvent, deleteEvent, toggleEvent, generateId, addTodo, toggleTodo, deleteTodo, getTodos, moveEvent } from './storage';
-import { getTodayStr } from './utils';
+import { getEventsByDate, addEvent, updateEvent, deleteEvent, toggleEvent, generateId, addTodo, toggleTodo, deleteTodo, getTodos, moveEvent, convertTodoToEvent, convertEventToTodo } from './storage';
+import { getTodayStr, formatDateStr } from './utils';
 import { renderHeader, bindHeaderEvents } from './components/header';
 import { renderCalendar, renderEventList, bindCalendarEvents, bindEventListEvents, updateCalendarDots } from './components/calendar';
 import { renderModal, bindModalEvents } from './components/modal';
@@ -49,30 +49,29 @@ function render(): void {
           <div class="h-1/2 min-h-0 border-b border-morandi-border">
             ${renderCalendar(state.year, state.month, state.selectedDate)}
           </div>
-          <div id="event-list-panel" class="h-1/2 min-h-0">
-            ${renderEventList(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo)}
+          <div class="h-1/2 min-h-0 overflow-y-auto custom-scrollbar">
+            ${renderEventList(state.selectedDate)}
           </div>
         </div>
-        <div class="w-1/2 min-h-0">
+        <div class="w-1/2 flex flex-col min-h-0">
           ${renderTodoPanel()}
         </div>
       </div>
+      ${state.showModal ? renderModal(state.editingEvent) : ''}
     </div>
-    ${state.showModal ? renderModal(state.editingEvent, state.selectedDate) : ''}
   `;
 
   bindHeaderEvents(goCalendar, goStats);
-  bindCalendarEvents(state.year, state.month, state.selectedDate, selectDate, handleDropTodo, handleDragStartEvent, handleDropEvent, handleAddEvent);
-  bindEventListEvents(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
+  bindCalendarEvents(state.year, state.month, state.selectedDate, selectDate, handleDropEvent);
+  bindEventListEvents(state.selectedDate, handleToggleComplete, handleDeleteEvent, handleEditEvent, handleDropEventToTodo);
   bindTodoEvents(handleAddTodo, handleToggleTodo, handleDeleteTodo);
-  bindTodoDropZone(handleDropEventToTodo);
+  bindTodoDropZone(handleDropTodo);
 
   if (state.showModal) {
-    bindModalEvents(handleSubmit, closeModal);
+    bindModalEvents(handleModalSave, handleModalCancel);
   }
 }
 
-// --- Navigation ---
 function goCalendar(): void {
   state.currentView = 'calendar';
   render();
@@ -83,115 +82,13 @@ function goStats(): void {
   render();
 }
 
-// --- Calendar ---
-function prevMonth(): void {
-  state.month--;
-  if (state.month < 0) {
-    state.month = 11;
-    state.year--;
-  }
+function selectDate(year: number, month: number, day: number): void {
+  state.year = year;
+  state.month = month;
+  state.selectedDate = formatDateStr(year, month, day);
   render();
 }
 
-function nextMonth(): void {
-  state.month++;
-  if (state.month > 11) {
-    state.month = 0;
-    state.year++;
-  }
-  render();
-}
-
-function selectDate(date: string): void {
-  state.selectedDate = date;
-  // Only update selected styling, don't re-render entire DOM
-  const cells = document.querySelectorAll('.cal-day-cell');
-  cells.forEach(cell => {
-    const cellDate = cell.getAttribute('data-date');
-    if (cellDate === date) {
-      cell.classList.add('selected');
-      // Trigger flash animation
-      cell.classList.remove('flash');
-      void (cell as HTMLElement).offsetWidth; // force reflow
-      cell.classList.add('flash');
-    } else {
-      cell.classList.remove('selected', 'flash');
-    }
-  });
-  // Re-render only the event list panel
-  const eventListEl = document.getElementById('event-list-panel');
-  if (eventListEl) {
-    eventListEl.innerHTML = renderEventList(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
-    bindEventListEvents(state.year, state.month, state.selectedDate, selectDate, handleToggle, handleDelete, handleEdit, handleAddEvent, handleDragStartEvent, handleDropEventToTodo);
-  }
-}
-
-// --- Event CRUD ---
-function handleAddEvent(title: string): void {
-  addEvent({
-    id: generateId(),
-    date: state.selectedDate,
-    title,
-    time: '',
-    description: '',
-    completed: false,
-  });
-  render();
-}
-
-function handleToggle(id: string): void {
-  toggleEvent(id);
-  render();
-}
-
-function handleEdit(id: string): void {
-  const events = getEventsByDate(state.selectedDate);
-  const event = events.find((e) => e.id === id);
-  if (event) {
-    state.editingEvent = event;
-    state.showModal = true;
-    render();
-  }
-}
-
-function handleDelete(id: string): void {
-  if (!confirm('确定要删除这条日程吗？')) return;
-  deleteEvent(id);
-  render();
-}
-
-function handleSubmit(data: { title: string; time: string; description: string; completed: boolean }): void {
-  if (state.editingEvent) {
-    updateEvent({
-      ...state.editingEvent,
-      title: data.title,
-      time: data.time,
-      description: data.description,
-      completed: data.completed,
-    });
-  } else {
-    const newEvent: ScheduleEvent = {
-      id: generateId(),
-      date: state.selectedDate,
-      title: data.title,
-      time: data.time,
-      description: data.description,
-      completed: false,
-    };
-    addEvent(newEvent);
-  }
-  state.showModal = false;
-  state.editingEvent = null;
-  render();
-}
-
-function closeModal(): void {
-  state.showModal = false;
-  state.editingEvent = null;
-  render();
-}
-
-// --- Todo ---
 function handleAddTodo(title: string): void {
   addTodo(title);
   render();
@@ -203,60 +100,77 @@ function handleToggleTodo(id: string): void {
 }
 
 function handleDeleteTodo(id: string): void {
-  if (!confirm('确定要删除这条待办吗？')) return;
   deleteTodo(id);
   render();
 }
 
-function handleDropEvent(date: string, eventId: string): void {
-  moveEvent(eventId, date);
-  state.selectedDate = date;
-  // Full re-render to ensure everything is in sync
-  render();
-}
-
-function handleEventToTodo(_eventId: string): void {
-  // Drag start feedback only; actual conversion happens on drop
-}
-
-function handleDropEventToTodo(eventId: string): void {
-  const events = getEventsByDate(state.selectedDate);
-  const event = events.find((e) => e.id === eventId);
-  if (event) {
-    addTodo(event.title);
-    deleteEvent(eventId);
-    // Full re-render to ensure everything is in sync
-    render();
+function handleDragStartTodo(e: DragEvent, id: string): void {
+  if (e.dataTransfer) {
+    e.dataTransfer.setData('text/plain', id);
+    e.dataTransfer.effectAllowed = 'move';
   }
 }
 
-function handleDragStartEvent(e: DragEvent, id: string): void {
-  e.dataTransfer?.setData('application/event', id);
-  e.dataTransfer!.effectAllowed = 'move';
-  (e.target as HTMLElement).classList.add('opacity-40');
+function handleDropTodo(date: string): void {
+  // This is handled by handleDropEvent which converts event to todo
 }
 
-function handleDropTodo(_e: DragEvent, date: string, todoId: string): void {
-  const todos = getTodos();
-  const todo = todos.find((t) => t.id === todoId);
-  if (!todo) return;
-  // Create schedule event from todo
-  addEvent({
-    id: generateId(),
-    date,
-    title: todo.title,
-    time: '00:00',
-    description: '',
-    completed: false,
-  });
-  // Remove the todo
-  deleteTodo(todoId);
-  state.selectedDate = date;
-  // Full re-render to ensure everything is in sync
+function handleDropEvent(date: string, eventId: string): void {
+  moveEvent(eventId, date);
+  updateCalendarDots();
   render();
 }
 
-// --- Init ---
+function handleDropEventToTodo(eventId: string): void {
+  convertEventToTodo(eventId);
+  updateCalendarDots();
+  render();
+}
+
+function handleToggleComplete(id: string): void {
+  toggleEvent(id);
+  updateCalendarDots();
+  render();
+}
+
+function handleDeleteEvent(id: string): void {
+  deleteEvent(id);
+  updateCalendarDots();
+  render();
+}
+
+function handleEditEvent(event: ScheduleEvent): void {
+  state.editingEvent = event;
+  state.showModal = true;
+  render();
+}
+
+function handleModalSave(data: { title: string; time: string; description: string; completed: boolean }): void {
+  if (state.editingEvent) {
+    updateEvent({ ...state.editingEvent, title: data.title, time: data.time, description: data.description, completed: data.completed });
+  } else {
+    addEvent({
+      id: generateId(),
+      date: state.selectedDate,
+      title: data.title,
+      time: data.time,
+      description: data.description,
+      completed: data.completed
+    });
+  }
+  state.showModal = false;
+  state.editingEvent = null;
+  updateCalendarDots();
+  render();
+}
+
+function handleModalCancel(): void {
+  state.showModal = false;
+  state.editingEvent = null;
+  render();
+}
+
+// Initialize
 export function initApp(): void {
   render();
 }
