@@ -5,7 +5,7 @@ import { renderHeader, bindHeaderEvents } from './components/header';
 import { renderCalendar, renderEventList, bindCalendarEvents, bindEventListEvents } from './components/calendar';
 import { renderModal, bindModalEvents } from './components/modal';
 import { renderStats, bindStatsEvents } from './components/stats';
-import { renderTodoPanel, bindTodoEvents } from './components/todo';
+import { renderTodoPanel, bindTodoEvents, bindTodoDropZone } from './components/todo';
 
 interface AppState {
   currentView: ViewMode;
@@ -63,8 +63,9 @@ function render(): void {
 
   bindHeaderEvents(goCalendar, goStats);
   bindCalendarEvents(prevMonth, nextMonth, selectDate, handleDropTodo);
-  bindEventListEvents(openAddModal, handleToggle, handleEdit, handleDelete);
+  bindEventListEvents(openAddModal, handleToggle, handleEdit, handleDelete, handleEventToTodo);
   bindTodoEvents(handleAddTodo, handleToggleTodo, handleDeleteTodo);
+  bindTodoDropZone(handleDropEvent);
 
   if (state.showModal) {
     bindModalEvents(handleSubmit, closeModal);
@@ -183,6 +184,20 @@ function handleToggleTodo(id: string): void {
 function handleDeleteTodo(id: string): void {
   deleteTodo(id);
   render();
+}
+
+function handleEventToTodo(_eventId: string): void {
+  // Drag start feedback only; actual conversion happens on drop
+}
+
+function handleDropEvent(eventId: string): void {
+  const events = getEventsByDate(state.selectedDate);
+  const event = events.find((e) => e.id === eventId);
+  if (event) {
+    addTodo(event.title);
+    deleteEvent(eventId);
+    render();
+  }
 }
 
 function handleDropTodo(date: string, todoId: string): void {

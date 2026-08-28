@@ -32,7 +32,7 @@ export function renderTodoPanel(): string {
         .join('');
 
   return `
-    <div class="flex flex-col h-full">
+    <div id="todo-drop-zone" class="flex flex-col h-full">
       <div class="flex items-center justify-between px-4 py-3 border-b border-morandi-border/40">
         <div class="flex items-center gap-2">
           <svg class="w-4 h-4 text-morandi-rose" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -110,5 +110,37 @@ export function bindTodoEvents(
     el.addEventListener('dragend', () => {
       (el as HTMLElement).classList.remove('opacity-40');
     });
+  });
+}
+
+export function bindTodoDropZone(
+  onDropEvent: (eventId: string) => void,
+): void {
+  const zone = document.getElementById('todo-drop-zone');
+  if (!zone) return;
+
+  zone.addEventListener('dragover', (e) => {
+    const dragEvent = e as DragEvent;
+    if (dragEvent.dataTransfer?.types.includes('application/event')) {
+      e.preventDefault();
+      dragEvent.dataTransfer.dropEffect = 'move';
+      zone.classList.add('ring-2', 'ring-morandi-rose/50', 'bg-morandi-rose/5');
+    }
+  });
+
+  zone.addEventListener('dragleave', (e) => {
+    const related = (e as DragEvent).relatedTarget as Node | null;
+    if (!zone.contains(related)) {
+      zone.classList.remove('ring-2', 'ring-morandi-rose/50', 'bg-morandi-rose/5');
+    }
+  });
+
+  zone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    zone.classList.remove('ring-2', 'ring-morandi-rose/50', 'bg-morandi-rose/5');
+    const eventId = (e as DragEvent).dataTransfer?.getData('application/event');
+    if (eventId) {
+      onDropEvent(eventId);
+    }
   });
 }

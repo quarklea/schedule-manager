@@ -137,7 +137,7 @@ export function renderEventList(selectedDate: string): string {
     : events
         .map(
           (e) => `
-        <div class="group flex items-center gap-3 px-3 py-2.5 rounded-lg bg-morandi-surface/40 hover:bg-morandi-surface/70 transition-colors duration-200">
+        <div class="schedule-event group flex items-center gap-3 px-3 py-2.5 rounded-lg bg-morandi-surface/40 hover:bg-morandi-surface/70 transition-colors duration-200 cursor-grab active:cursor-grabbing" draggable="true" data-event-id="${e.id}">
           <button class="toggle-event flex-shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors duration-200 ${
             e.completed
               ? 'bg-morandi-sage/20 border-morandi-sage text-morandi-sage'
@@ -240,6 +240,7 @@ export function bindEventListEvents(
   onToggle: (id: string) => void,
   onEdit: (id: string) => void,
   onDelete: (id: string) => void,
+  onDragStartEvent?: (eventId: string) => void,
 ): void {
   document.getElementById('add-event-btn')?.addEventListener('click', onAdd);
   document.querySelectorAll('.toggle-event').forEach((el) => {
@@ -260,4 +261,21 @@ export function bindEventListEvents(
       if (id) onDelete(id);
     });
   });
+  if (onDragStartEvent) {
+    document.querySelectorAll('.schedule-event').forEach((el) => {
+      el.addEventListener('dragstart', (e) => {
+        const dragEvent = e as DragEvent;
+        const eventId = (el as HTMLElement).dataset.eventId;
+        if (eventId) {
+          dragEvent.dataTransfer?.setData('application/event', eventId);
+          dragEvent.dataTransfer!.effectAllowed = 'move';
+          (el as HTMLElement).classList.add('opacity-40');
+          onDragStartEvent(eventId);
+        }
+      });
+      el.addEventListener('dragend', () => {
+        (el as HTMLElement).classList.remove('opacity-40');
+      });
+    });
+  }
 }
