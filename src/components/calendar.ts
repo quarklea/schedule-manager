@@ -92,7 +92,7 @@ function renderMonthBlock(
   const highlightBg = isCurrentMonth ? 'bg-morandi-rose/[0.04]' : '';
 
   return `
-    <div class="month-block ${highlightBg}">
+    <div class="month-block ${highlightBg}" data-year="${year}" data-month="${month}">
       <div class="flex items-center justify-between px-5 py-2.5">
         <span class="text-lg font-bold text-morandi-text/80 tracking-tight">${year}年${monthName}</span>
       </div>
@@ -149,10 +149,20 @@ export function bindCalendarEvents(
   if (container && !container.dataset.scrolled) {
     container.dataset.scrolled = 'true';
     const monthBlocks = container.querySelectorAll('.month-block');
-    const currentBlock = monthBlocks[3]; // 4th block is current month (index 3)
-    if (currentBlock) {
+    const now = new Date();
+    let currentBlockIndex = -1;
+    for (let i = 0; i < monthBlocks.length; i++) {
+      const block = monthBlocks[i] as HTMLElement;
+      const by = parseInt(block.dataset.year || '0');
+      const bm = parseInt(block.dataset.month || '0');
+      if (by === now.getFullYear() && bm === now.getMonth()) {
+        currentBlockIndex = i;
+        break;
+      }
+    }
+    if (currentBlockIndex >= 0 && monthBlocks[currentBlockIndex]) {
       setTimeout(() => {
-        currentBlock.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        (monthBlocks[currentBlockIndex] as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 100);
     }
   }
