@@ -1,5 +1,5 @@
 import type { ScheduleEvent, ViewMode } from './types';
-import { getEventsByDate, addEvent, updateEvent, deleteEvent, toggleEvent, generateId, addTodo, toggleTodo, deleteTodo } from './storage';
+import { getEventsByDate, addEvent, updateEvent, deleteEvent, toggleEvent, generateId, addTodo, toggleTodo, deleteTodo, getTodos } from './storage';
 import { getTodayStr } from './utils';
 import { renderHeader, bindHeaderEvents } from './components/header';
 import { renderCalendar, renderEventList, bindCalendarEvents, bindEventListEvents } from './components/calendar';
@@ -62,7 +62,7 @@ function render(): void {
   `;
 
   bindHeaderEvents(goCalendar, goStats);
-  bindCalendarEvents(prevMonth, nextMonth, selectDate);
+  bindCalendarEvents(prevMonth, nextMonth, selectDate, handleDropTodo);
   bindEventListEvents(openAddModal, handleToggle, handleEdit, handleDelete);
   bindTodoEvents(handleAddTodo, handleToggleTodo, handleDeleteTodo);
 
@@ -182,6 +182,24 @@ function handleToggleTodo(id: string): void {
 
 function handleDeleteTodo(id: string): void {
   deleteTodo(id);
+  render();
+}
+
+function handleDropTodo(date: string, todoId: string): void {
+  const todos = getTodos();
+  const todo = todos.find((t) => t.id === todoId);
+  if (!todo) return;
+  // Create schedule event from todo
+  addEvent({
+    id: generateId(),
+    date,
+    title: todo.title,
+    time: '00:00',
+    description: '',
+    completed: false,
+  });
+  // Remove the todo
+  deleteTodo(todoId);
   render();
 }
 

@@ -76,6 +76,16 @@ input[type="checkbox"] {
   grid-auto-rows: 1fr;
 }
 
+/* Drag and drop */
+.todo-item[draggable="true"]:active {
+  opacity: 0.5;
+}
+
+.calendar-drop-zone.drag-over {
+  background: rgba(196, 169, 144, 0.1);
+  outline: 1px dashed rgba(196, 169, 144, 0.4);
+}
+
 /* Focus visible for keyboard navigation */
 *:focus-visible {
   outline: 2px solid #c4a990;

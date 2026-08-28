@@ -95,7 +95,7 @@ function buildDayCell(
 ): string {
   const colBg = colIndex % 2 === 1 ? 'bg-white/[0.02]' : '';
   const weekBg = isCurrentWeek ? 'bg-morandi-rose/[0.06]' : '';
-  const base = `calendar-day flex flex-col items-start justify-start pt-1.5 pl-1.5 cursor-pointer transition-all duration-200 relative ${colBg} ${weekBg}`;
+  const base = `calendar-day calendar-drop-zone flex flex-col items-start justify-start pt-1.5 pl-1.5 cursor-pointer transition-all duration-200 relative ${colBg} ${weekBg}`;
 
   let state = '';
   if (isOtherMonth) {
@@ -200,6 +200,7 @@ export function bindCalendarEvents(
   onPrevMonth: () => void,
   onNextMonth: () => void,
   onSelectDate: (date: string) => void,
+  onDropTodo?: (date: string, todoId: string) => void,
 ): void {
   document.getElementById('prev-month')?.addEventListener('click', onPrevMonth);
   document.getElementById('next-month')?.addEventListener('click', onNextMonth);
@@ -209,6 +210,28 @@ export function bindCalendarEvents(
       const date = (el as HTMLElement).dataset.date;
       if (date) onSelectDate(date);
     });
+
+    // Drop zone events
+    if (onDropTodo) {
+      el.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        const dragEvent = e as DragEvent;
+        dragEvent.dataTransfer!.dropEffect = 'move';
+        (el as HTMLElement).classList.add('ring-1', 'ring-morandi-rose/50', 'bg-morandi-rose/10');
+      });
+      el.addEventListener('dragleave', () => {
+        (el as HTMLElement).classList.remove('ring-1', 'ring-morandi-rose/50', 'bg-morandi-rose/10');
+      });
+      el.addEventListener('drop', (e) => {
+        e.preventDefault();
+        (el as HTMLElement).classList.remove('ring-1', 'ring-morandi-rose/50', 'bg-morandi-rose/10');
+        const date = (el as HTMLElement).dataset.date;
+        const todoId = (e as DragEvent).dataTransfer?.getData('text/plain');
+        if (date && todoId) {
+          onDropTodo(date, todoId);
+        }
+      });
+    }
   });
 }
 

@@ -13,7 +13,7 @@ export function renderTodoPanel(): string {
     : todos
         .map(
           (t) => `
-        <div class="group flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-morandi-surface/50 transition-colors duration-200">
+        <div class="todo-item group flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-morandi-surface/50 transition-colors duration-200 cursor-grab active:cursor-grabbing" draggable="true" data-todo-id="${t.id}">
           <button class="toggle-todo flex-shrink-0 w-4 h-4 rounded border-2 flex items-center justify-center transition-colors duration-200 ${
             t.completed
               ? 'bg-morandi-sage/20 border-morandi-sage text-morandi-sage'
@@ -93,6 +93,22 @@ export function bindTodoEvents(
     el.addEventListener('click', () => {
       const id = (el as HTMLElement).dataset.id;
       if (id) onDelete(id);
+    });
+  });
+
+  // Drag events
+  document.querySelectorAll('.todo-item').forEach((el) => {
+    el.addEventListener('dragstart', (e) => {
+      const dragEvent = e as DragEvent;
+      const todoId = (el as HTMLElement).dataset.todoId;
+      if (todoId && dragEvent.dataTransfer) {
+        dragEvent.dataTransfer.setData('text/plain', todoId);
+        dragEvent.dataTransfer.effectAllowed = 'move';
+        (el as HTMLElement).classList.add('opacity-40');
+      }
+    });
+    el.addEventListener('dragend', () => {
+      (el as HTMLElement).classList.remove('opacity-40');
     });
   });
 }
