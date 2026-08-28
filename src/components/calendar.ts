@@ -12,9 +12,10 @@ let rangeEndMonth: number;
 
 function initRange(): void {
   const now = new Date();
-  const startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  rangeStartYear = startDate.getFullYear();
-  rangeStartMonth = startDate.getMonth();
+  // Start from current month
+  rangeStartYear = now.getFullYear();
+  rangeStartMonth = now.getMonth();
+  // End: current month + 2 (show 3 months: current, next, next+1)
   const endDate = new Date(now.getFullYear(), now.getMonth() + (INITIAL_MONTHS - 1), 1);
   rangeEndYear = endDate.getFullYear();
   rangeEndMonth = endDate.getMonth();
