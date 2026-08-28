@@ -1,10 +1,11 @@
 import type { ScheduleEvent, ViewMode } from './types';
-import { getEventsByDate, addEvent, updateEvent, deleteEvent, toggleEvent, generateId } from './storage';
+import { getEventsByDate, addEvent, updateEvent, deleteEvent, toggleEvent, generateId, addTodo, toggleTodo, deleteTodo } from './storage';
 import { getTodayStr } from './utils';
 import { renderHeader, bindHeaderEvents } from './components/header';
 import { renderCalendar, renderEventList, bindCalendarEvents, bindEventListEvents } from './components/calendar';
 import { renderModal, bindModalEvents } from './components/modal';
 import { renderStats, bindStatsEvents } from './components/stats';
+import { renderTodoPanel, bindTodoEvents } from './components/todo';
 
 interface AppState {
   currentView: ViewMode;
@@ -43,10 +44,17 @@ function render(): void {
   app.innerHTML = `
     <div class="flex flex-col h-screen bg-morandi-bg text-morandi-text">
       ${renderHeader(state.currentView, goCalendar, goStats)}
-      <div class="flex flex-1 min-h-0 flex-col lg:flex-row">
-        ${renderCalendar(state.year, state.month, state.selectedDate)}
-        <div class="lg:flex-[3] min-h-0 border-t lg:border-t-0 lg:border-l border-morandi-border">
-          ${renderEventList(state.selectedDate)}
+      <div class="flex flex-1 min-h-0">
+        <div class="w-1/2 flex flex-col min-h-0 border-r border-morandi-border">
+          <div class="h-1/2 min-h-0 border-b border-morandi-border">
+            ${renderCalendar(state.year, state.month, state.selectedDate)}
+          </div>
+          <div class="h-1/2 min-h-0">
+            ${renderEventList(state.selectedDate)}
+          </div>
+        </div>
+        <div class="w-1/2 min-h-0">
+          ${renderTodoPanel()}
         </div>
       </div>
     </div>
@@ -56,6 +64,7 @@ function render(): void {
   bindHeaderEvents(goCalendar, goStats);
   bindCalendarEvents(prevMonth, nextMonth, selectDate);
   bindEventListEvents(openAddModal, handleToggle, handleEdit, handleDelete);
+  bindTodoEvents(handleAddTodo, handleToggleTodo, handleDeleteTodo);
 
   if (state.showModal) {
     bindModalEvents(handleSubmit, closeModal);
@@ -94,7 +103,6 @@ function nextMonth(): void {
 
 function selectDate(date: string): void {
   state.selectedDate = date;
-  // Update year/month if clicking on a day from adjacent month
   const [y, m] = date.split('-').map(Number);
   if (y !== state.year || m - 1 !== state.month) {
     state.year = y;
@@ -158,6 +166,22 @@ function handleSubmit(data: { title: string; time: string; description: string; 
 function closeModal(): void {
   state.showModal = false;
   state.editingEvent = null;
+  render();
+}
+
+// --- Todo ---
+function handleAddTodo(title: string): void {
+  addTodo(title);
+  render();
+}
+
+function handleToggleTodo(id: string): void {
+  toggleTodo(id);
+  render();
+}
+
+function handleDeleteTodo(id: string): void {
+  deleteTodo(id);
   render();
 }
 

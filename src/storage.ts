@@ -1,6 +1,7 @@
-import type { ScheduleEvent } from './types';
+import type { ScheduleEvent, TodoItem } from './types';
 
 const STORAGE_KEY = 'schedule-events';
+const TODO_KEY = 'todo-items';
 
 export function getEvents(): ScheduleEvent[] {
   try {
@@ -61,4 +62,39 @@ export function getEventCountByDate(year: number, month: number): Map<string, nu
 
 export function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+// --- Todo ---
+
+export function getTodos(): TodoItem[] {
+  try {
+    const data = localStorage.getItem(TODO_KEY);
+    return data ? JSON.parse(data) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveTodos(todos: TodoItem[]): void {
+  localStorage.setItem(TODO_KEY, JSON.stringify(todos));
+}
+
+export function addTodo(title: string): void {
+  const todos = getTodos();
+  todos.push({ id: generateId(), title, completed: false });
+  saveTodos(todos);
+}
+
+export function toggleTodo(id: string): void {
+  const todos = getTodos();
+  const idx = todos.findIndex((t) => t.id === id);
+  if (idx !== -1) {
+    todos[idx].completed = !todos[idx].completed;
+    saveTodos(todos);
+  }
+}
+
+export function deleteTodo(id: string): void {
+  const todos = getTodos().filter((t) => t.id !== id);
+  saveTodos(todos);
 }
