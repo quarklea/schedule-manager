@@ -2,7 +2,7 @@ import type { ScheduleEvent } from '../types';
 
 export function renderModal(event?: ScheduleEvent | null, dateStr?: string): string {
   const isEdit = !!event;
-  const title = isEdit ? 'Edit Event' : 'New Event';
+  const title = isEdit ? '编辑日程' : '新建日程';
 
   return `
     <div id="modal-overlay" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);">
@@ -17,39 +17,39 @@ export function renderModal(event?: ScheduleEvent | null, dateStr?: string): str
         </div>
         <form id="event-form" class="p-6 space-y-4">
           <div>
-            <label class="block text-xs font-medium text-gray-400 mb-1.5">Title</label>
+            <label class="block text-xs font-medium text-gray-400 mb-1.5">标题</label>
             <input type="text" id="event-title" required value="${isEdit ? escapeAttr(event.title) : ''}"
               class="w-full px-3 py-2.5 text-sm bg-gray-800/60 border border-gray-700/60 rounded-lg text-gray-100 placeholder-gray-500 focus:outline-none focus:border-indigo-500/60 focus:ring-1 focus:ring-indigo-500/30 transition-colors duration-200"
-              placeholder="Event title" />
+              placeholder="请输入标题" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-400 mb-1.5">Time</label>
+            <label class="block text-xs font-medium text-gray-400 mb-1.5">时间</label>
             <input type="time" id="event-time" required value="${isEdit ? event.time : '09:00'}"
               class="w-full px-3 py-2.5 text-sm bg-gray-800/60 border border-gray-700/60 rounded-lg text-gray-100 focus:outline-none focus:border-indigo-500/60 focus:ring-1 focus:ring-indigo-500/30 transition-colors duration-200" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-400 mb-1.5">Description</label>
+            <label class="block text-xs font-medium text-gray-400 mb-1.5">描述</label>
             <textarea id="event-desc" rows="3"
               class="w-full px-3 py-2.5 text-sm bg-gray-800/60 border border-gray-700/60 rounded-lg text-gray-100 placeholder-gray-500 focus:outline-none focus:border-indigo-500/60 focus:ring-1 focus:ring-indigo-500/30 transition-colors duration-200 resize-none"
-              placeholder="Optional description...">${isEdit ? escapeHtml(event.description) : ''}</textarea>
+              placeholder="可选描述信息...">${isEdit ? escapeHtml(event.description) : ''}</textarea>
           </div>
           ${isEdit ? `
           <div class="flex items-center gap-3">
-            <label class="text-xs font-medium text-gray-400">Status</label>
+            <label class="text-xs font-medium text-gray-400">状态</label>
             <label class="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" id="event-completed" ${event.completed ? 'checked' : ''}
                 class="w-4 h-4 rounded border-gray-600 bg-gray-800 text-indigo-500 focus:ring-indigo-500/30" />
-              <span class="text-sm text-gray-300">Completed</span>
+              <span class="text-sm text-gray-300">已完成</span>
             </label>
           </div>` : ''}
           <div class="flex gap-3 pt-2">
             <button type="button" id="modal-cancel"
               class="flex-1 px-4 py-2.5 text-sm font-medium text-gray-400 bg-gray-800/60 hover:bg-gray-800 rounded-lg transition-colors duration-200">
-              Cancel
+              取消
             </button>
             <button type="submit"
               class="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-indigo-500 hover:bg-indigo-600 rounded-lg transition-colors duration-200">
-              ${isEdit ? 'Save' : 'Create'}
+              ${isEdit ? '保存' : '创建'}
             </button>
           </div>
         </form>

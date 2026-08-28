@@ -16,7 +16,7 @@ export function renderHeader(
             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
           </svg>
         </div>
-        <h1 class="text-lg font-semibold text-gray-100 tracking-tight">Schedule</h1>
+        <h1 class="text-lg font-semibold text-gray-100 tracking-tight">日程管理</h1>
       </div>
       <nav class="flex gap-1">
         <button id="nav-calendar" class="px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
@@ -24,14 +24,14 @@ export function renderHeader(
             ? 'bg-indigo-500/15 text-indigo-400'
             : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800/50'
         }">
-          Calendar
+          日历
         </button>
         <button id="nav-stats" class="px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
           statsActive
             ? 'bg-indigo-500/15 text-indigo-400'
             : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800/50'
         }">
-          Stats
+          统计
         </button>
       </nav>
     </header>

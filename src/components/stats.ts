@@ -20,21 +20,21 @@ export function renderStats(): string {
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
             </svg>
           </button>
-          <h2 class="text-xl font-bold text-gray-100">Statistics</h2>
+          <h2 class="text-xl font-bold text-gray-100">数据统计</h2>
         </div>
 
         <!-- Summary Cards -->
         <div class="grid grid-cols-3 gap-4">
           <div class="p-5 rounded-xl bg-gray-800/30 border border-gray-800/50">
-            <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Total</p>
+            <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">总事项</p>
             <p class="text-3xl font-bold text-gray-100 mt-2 font-mono">${total}</p>
           </div>
           <div class="p-5 rounded-xl bg-gray-800/30 border border-gray-800/50">
-            <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Completed</p>
+            <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">已完成</p>
             <p class="text-3xl font-bold text-emerald-400 mt-2 font-mono">${completed}</p>
           </div>
           <div class="p-5 rounded-xl bg-gray-800/30 border border-gray-800/50">
-            <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Rate</p>
+            <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">完成率</p>
             <p class="text-3xl font-bold text-indigo-400 mt-2 font-mono">${rate}<span class="text-lg">%</span></p>
           </div>
         </div>
@@ -56,14 +56,14 @@ export function renderStats(): string {
 
         <!-- Weekly Trend -->
         <div class="p-5 rounded-xl bg-gray-800/20 border border-gray-800/40">
-          <h3 class="text-sm font-semibold text-gray-300 mb-4">Weekly Trend</h3>
+          <h3 class="text-sm font-semibold text-gray-300 mb-4">本周趋势</h3>
           <div class="flex items-end gap-2 h-36">
             ${weekData
               .map(
                 (d) => `
               <div class="flex-1 flex flex-col items-center gap-1.5">
                 <div class="w-full flex flex-col justify-end" style="height: 100px;">
-                  <div class="w-full rounded-t-md bg-indigo-500/70 transition-all duration-300" style="height: ${d.total > 0 ? Math.max((d.completed / d.total) * 100, 8) : 4}px;" title="${d.completed}/${d.total} completed"></div>
+                  <div class="w-full rounded-t-md bg-indigo-500/70 transition-all duration-300" style="height: ${d.total > 0 ? Math.max((d.completed / d.total) * 100, 8) : 4}px;" title="${d.completed}/${d.total} 已完成"></div>
                 </div>
                 <span class="text-xs text-gray-500">${d.label}</span>
               </div>`,
@@ -74,14 +74,14 @@ export function renderStats(): string {
 
         <!-- Monthly Trend -->
         <div class="p-5 rounded-xl bg-gray-800/20 border border-gray-800/40">
-          <h3 class="text-sm font-semibold text-gray-300 mb-4">Monthly Trend</h3>
+          <h3 class="text-sm font-semibold text-gray-300 mb-4">月度趋势</h3>
           <div class="flex items-end gap-3 h-36">
             ${monthData
               .map(
                 (d) => `
               <div class="flex-1 flex flex-col items-center gap-1.5">
                 <div class="w-full flex flex-col justify-end" style="height: 100px;">
-                  <div class="w-full rounded-t-md bg-emerald-500/60 transition-all duration-300" style="height: ${d.total > 0 ? Math.max((d.completed / d.total) * 100, 8) : 4}px;" title="${d.completed}/${d.total} completed"></div>
+                  <div class="w-full rounded-t-md bg-emerald-500/60 transition-all duration-300" style="height: ${d.total > 0 ? Math.max((d.completed / d.total) * 100, 8) : 4}px;" title="${d.completed}/${d.total} 已完成"></div>
                 </div>
                 <span class="text-xs text-gray-500">${d.label}</span>
               </div>`,
@@ -104,7 +104,7 @@ interface DayData {
 
 function getLast7DaysData(): DayData[] {
   const data: DayData[] = [];
-  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const dayNames = ['日', '一', '二', '三', '四', '五', '六'];
   const events = getEvents();
 
   for (let i = 6; i >= 0; i--) {

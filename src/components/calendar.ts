@@ -49,7 +49,7 @@ export function renderCalendar(year: number, month: number, selectedDate: string
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
           </svg>
         </button>
-        <h2 id="current-month" class="text-base font-semibold text-gray-100 tracking-tight">${getMonthName(month)} ${year}</h2>
+        <h2 id="current-month" class="text-base font-semibold text-gray-100 tracking-tight">${year}年${getMonthName(month)}</h2>
         <button id="next-month" class="p-2 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-gray-800/60 transition-colors duration-200">
           <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
@@ -105,7 +105,7 @@ export function renderEventList(selectedDate: string): string {
         <svg class="w-12 h-12 mb-3 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
           <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
         </svg>
-        <p class="text-sm">No events scheduled</p>
+        <p class="text-sm">暂无日程</p>
        </div>`
     : events
         .map(
@@ -146,13 +146,13 @@ export function renderEventList(selectedDate: string): string {
       <div class="flex items-center justify-between px-5 py-4 border-b border-gray-800/40">
         <div>
           <h3 class="text-sm font-semibold text-gray-200">${dateDisplay}</h3>
-          <p class="text-xs text-gray-500 mt-0.5">${events.length} event${events.length !== 1 ? 's' : ''}</p>
+          <p class="text-xs text-gray-500 mt-0.5">${events.length} 项日程</p>
         </div>
         <button id="add-event-btn" class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 rounded-lg transition-colors duration-200">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
           </svg>
-          Add
+          添加
         </button>
       </div>
       <div class="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar">
@@ -165,9 +165,8 @@ export function renderEventList(selectedDate: string): string {
 function formatSelectedDate(dateStr: string): string {
   const [y, m, d] = dateStr.split('-').map(Number);
   const date = new Date(y, m - 1, d);
-  const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return `${weekdays[date.getDay()]}, ${months[m - 1]} ${d}`;
+  const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  return `${weekdays[date.getDay()]}，${m}月${d}日`;
 }
 
 function escapeHtml(text: string): string {

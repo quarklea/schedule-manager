@@ -6,19 +6,17 @@ export function getDaysInMonth(year: number, month: number): number {
   return new Date(year, month + 1, 0).getDate();
 }
 
-export function getFirstDayOfWeek(year: number, month: number): number {
-  return new Date(year, month, 1).getDay();
-}
+
 
 export function isToday(dateStr: string): boolean {
   const now = new Date();
   return formatDateStr(now.getFullYear(), now.getMonth(), now.getDate()) === dateStr;
 }
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
 const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  '1月', '2月', '3月', '4月', '5月', '6月',
+  '7月', '8月', '9月', '10月', '11月', '12月',
 ];
 
 export function getWeekdayLabels(): string[] {
@@ -29,11 +27,19 @@ export function getMonthName(month: number): string {
   return MONTHS[month];
 }
 
+/**
+ * 获取月份第一天对应的周一优先日历中的列索引（0=周一 ... 6=周日）
+ */
+export function getFirstDayOfWeek(year: number, month: number): number {
+  const jsDay = new Date(year, month, 1).getDay(); // 0=Sun ... 6=Sat
+  return (jsDay + 6) % 7; // 转换为 0=Mon ... 6=Sun
+}
+
 export function formatDisplayDate(dateStr: string): string {
   const [y, m, d] = dateStr.split('-').map(Number);
   const date = new Date(y, m - 1, d);
-  const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  return `${weekdays[date.getDay()]}, ${MONTHS[m - 1]} ${d}, ${y}`;
+  const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  return `${weekdays[date.getDay()]}，${m}月${d}日`;
 }
 
 export function getTodayStr(): string {
