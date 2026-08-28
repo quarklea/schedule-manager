@@ -30,7 +30,7 @@ function render(): void {
 
   if (state.currentView === 'stats') {
     app.innerHTML = `
-      <div class="flex flex-col h-screen bg-[#0a0a0f] text-gray-100">
+      <div class="flex flex-col h-screen bg-morandi-bg text-morandi-text">
         ${renderHeader(state.currentView, goCalendar, goStats)}
         ${renderStats()}
       </div>
@@ -41,11 +41,11 @@ function render(): void {
   }
 
   app.innerHTML = `
-    <div class="flex flex-col h-screen bg-[#0a0a0f] text-gray-100">
+    <div class="flex flex-col h-screen bg-morandi-bg text-morandi-text">
       ${renderHeader(state.currentView, goCalendar, goStats)}
       <div class="flex flex-1 min-h-0 flex-col lg:flex-row">
         ${renderCalendar(state.year, state.month, state.selectedDate)}
-        <div class="lg:flex-[3] min-h-0 border-t lg:border-t-0 lg:border-l border-gray-800/40">
+        <div class="lg:flex-[3] min-h-0 border-t lg:border-t-0 lg:border-l border-morandi-border">
           ${renderEventList(state.selectedDate)}
         </div>
       </div>
