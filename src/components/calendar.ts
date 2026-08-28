@@ -38,7 +38,7 @@ export function renderCalendar(_year: number, _month: number, selectedDate: stri
   }
 
   return `
-    <div class="flex flex-col h-full min-w-0 bg-[#1a1816]">
+    <div class="flex flex-col h-full min-w-0 bg-morandi-deep">
       <div id="calendar-container" class="flex-1 overflow-y-auto custom-scrollbar" style="touch-action: none; overscroll-behavior: none;">
         ${monthsHTML}
       </div>
@@ -397,7 +397,7 @@ export function renderEventList(
       <div class="event-card group flex items-center gap-2.5 py-2.5 px-3 rounded-lg hover:bg-white/[0.03] transition-colors cursor-grab"
            data-event-id="${event.id}" draggable="true">
         <button class="toggle-btn flex-shrink-0 w-4.5 h-4.5 rounded border ${event.completed ? 'bg-morandi-success border-morandi-success' : 'border-morandi-border'} flex items-center justify-center transition-colors" data-id="${event.id}">
-          ${event.completed ? '<svg class="w-3 h-3 text-[#1a1816]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+          ${event.completed ? '<svg class="w-3 h-3 text-morandi-deep" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
         </button>
         <span class="flex-1 text-sm ${completedClass}">${event.title}</span>
         <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -426,7 +426,7 @@ export function renderEventList(
       <div class="flex-shrink-0 p-2 border-t border-morandi-border/40">
         <div class="flex items-center gap-2">
           <input type="text" id="event-input" placeholder="输入日程标题..." class="flex-1 bg-morandi-surface rounded-lg px-3 py-2 text-sm text-morandi-text-primary placeholder-morandi-text-dim border border-morandi-border/50 focus:outline-none focus:border-morandi-accent/50 transition-colors" />
-          <button id="event-add-btn" class="flex-shrink-0 px-3 py-2 bg-morandi-accent text-[#2a2725] text-sm font-medium rounded-lg hover:opacity-90 transition-opacity">添加</button>
+          <button id="event-add-btn" class="flex-shrink-0 px-3 py-2 bg-morandi-accent text-morandi-deep text-sm font-medium rounded-lg hover:opacity-90 transition-opacity">添加</button>
         </div>
       </div>
     </div>

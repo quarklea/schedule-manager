@@ -43,8 +43,8 @@ export function renderStats(): string {
         <div class="flex items-center justify-center p-6 rounded-xl bg-morandi-surface/20 border border-morandi-border/40">
           <div class="relative">
             <svg class="w-32 h-32 -rotate-90" viewBox="0 0 120 120">
-              <circle cx="60" cy="60" r="50" fill="none" stroke="#3d3937" stroke-width="10"/>
-              <circle cx="60" cy="60" r="50" fill="none" stroke="#c4a990" stroke-width="10"
+              <circle cx="60" cy="60" r="50" fill="none" style="stroke: rgb(var(--c-border))" stroke-width="10"/>
+              <circle cx="60" cy="60" r="50" fill="none" style="stroke: rgb(var(--c-accent))" stroke-width="10"
                 stroke-dasharray="${Math.PI * 100}" stroke-dashoffset="${Math.PI * 100 * (1 - rate / 100)}"
                 stroke-linecap="round" class="transition-all duration-700"/>
             </svg>

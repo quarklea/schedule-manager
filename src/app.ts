@@ -6,6 +6,7 @@ import { renderCalendar, renderEventList, bindCalendarEvents, bindEventListEvent
 import { renderModal, bindModalEvents } from './components/modal';
 import { renderStats, bindStatsEvents } from './components/stats';
 import { renderTodoPanel, bindTodoEvents, bindTodoDropZone } from './components/todo';
+import { initTheme, setTheme, getTheme, type ThemeId } from './theme';
 
 interface AppState {
   currentView: ViewMode;
@@ -29,21 +30,23 @@ function render(): void {
   const app = document.getElementById('app');
   if (!app) return;
 
+  const currentTheme = getTheme();
+
   if (state.currentView === 'stats') {
     app.innerHTML = `
       <div class="flex flex-col h-screen bg-morandi-bg text-morandi-text">
-        ${renderHeader(state.currentView, goCalendar, goStats)}
+        ${renderHeader(state.currentView, goCalendar, goStats, currentTheme)}
         ${renderStats()}
       </div>
     `;
-    bindHeaderEvents(goCalendar, goStats);
+    bindHeaderEvents(goCalendar, goStats, handleThemeChange);
     bindStatsEvents(goCalendar);
     return;
   }
 
   app.innerHTML = `
     <div class="flex flex-col h-screen bg-morandi-bg text-morandi-text">
-      ${renderHeader(state.currentView, goCalendar, goStats)}
+      ${renderHeader(state.currentView, goCalendar, goStats, currentTheme)}
       <div class="flex flex-1 min-h-0">
         <div class="w-1/2 flex flex-col min-h-0 border-r border-morandi-border">
           <div class="h-1/2 min-h-0 border-b border-morandi-border">
@@ -61,7 +64,7 @@ function render(): void {
     ${state.showModal ? renderModal(state.editingEvent, state.selectedDate) : ''}
   `;
 
-  bindHeaderEvents(goCalendar, goStats);
+  bindHeaderEvents(goCalendar, goStats, handleThemeChange);
   bindCalendarEvents(state.selectedDate, selectDate, handleDropTodo, handleDragStartEvent, handleDropEvent, handleAddEvent);
   bindEventListEvents(handleToggle, handleEdit, handleDelete, handleDragStartEvent, handleAddEvent, handleDropEvent, (_e: DragEvent, todoId: string) => handleDropTodo(_e, state.selectedDate, todoId), (_e: DragEvent, todoId: string) => handleDropTodo(_e, state.selectedDate, todoId));
   bindTodoEvents(handleAddTodo, handleToggleTodo, handleDeleteTodo);
@@ -81,6 +84,17 @@ function goCalendar(): void {
 function goStats(): void {
   state.currentView = 'stats';
   render();
+}
+
+// --- Theme ---
+function handleThemeChange(theme: ThemeId): void {
+  setTheme(theme);
+  // Update header only (keep calendar scroll position)
+  const header = document.querySelector('header');
+  if (header) {
+    header.outerHTML = renderHeader(state.currentView, goCalendar, goStats, theme);
+    bindHeaderEvents(goCalendar, goStats, handleThemeChange);
+  }
 }
 
 // --- Calendar ---
@@ -272,5 +286,6 @@ function handleDropTodo(_e: DragEvent, date: string, todoId: string): void {
 
 // --- Init ---
 export function initApp(): void {
+  initTheme();
   render();
 }
