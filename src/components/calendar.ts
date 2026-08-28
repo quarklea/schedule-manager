@@ -118,7 +118,7 @@ function buildDayCell(
   const colBg = colIndex % 2 === 1 ? 'bg-white/[0.02]' : '';
   const dimClass = isOtherMonth ? 'text-morandi-dim/40' : '';
   const todayClass = isToday ? 'text-morandi-rose font-bold' : '';
-  const todayBg = isToday ? 'bg-morandi-rose/15 ring-1 ring-morandi-rose/30' : '';
+  const todayBg = isToday ? 'bg-morandi-rose/15 ring-2 ring-morandi-rose/50 rounded-lg' : '';
   const selectedClass = isSelected ? 'bg-morandi-rose/20 ring-2 ring-morandi-rose rounded-lg' : '';
 
   const dots = Array.from({ length: Math.min(eventCount, 25) }, () =>
