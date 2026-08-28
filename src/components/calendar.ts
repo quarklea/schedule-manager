@@ -222,8 +222,8 @@ export function bindCalendarEvents(
       const firstBlockHeight = firstBlock ? firstBlock.offsetHeight : 0;
       loadNextMonth(container, selectedDate, todayStr(), getWeekdayLabels());
       // Adjust scroll position since first block was removed
-      container.scrollTop = scrollTop - firstBlockHeight;
-      requestAnimationFrame(() => { isLoading = false; });
+      container.scrollTop = Math.max(0, scrollTop - firstBlockHeight);
+      setTimeout(() => { isLoading = false; }, 100);
     }
   });
 
