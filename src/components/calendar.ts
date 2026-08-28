@@ -60,7 +60,7 @@ export function renderCalendar(year: number, month: number, selectedDate: string
 
   return `
     <div class="flex flex-col h-full min-w-0">
-      <div class="flex items-center justify-between px-5 py-4">
+      <div id="cal-header" class="flex items-center justify-between px-5 py-4">
         <button id="prev-month" class="p-2 rounded-lg text-morandi-dim hover:text-morandi-muted hover:bg-morandi-surface/60 transition-colors duration-200">
           <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
@@ -215,6 +215,18 @@ export function bindCalendarEvents(
 ): void {
   document.getElementById('prev-month')?.addEventListener('click', onPrevMonth);
   document.getElementById('next-month')?.addEventListener('click', onNextMonth);
+
+  // Mouse wheel to switch months
+  const calHeader = document.getElementById('cal-header');
+  calHeader?.addEventListener('wheel', (e: Event) => {
+    e.preventDefault();
+    const we = e as WheelEvent;
+    if (we.deltaY > 0) {
+      onNextMonth();
+    } else if (we.deltaY < 0) {
+      onPrevMonth();
+    }
+  }, { passive: false });
 
   document.querySelectorAll('.calendar-day').forEach((el) => {
     el.addEventListener('click', () => {
