@@ -110,8 +110,12 @@ function selectDate(date: string): void {
     const cellDate = cell.getAttribute('data-date');
     if (cellDate === date) {
       cell.classList.add('selected');
+      // Trigger flash animation
+      cell.classList.remove('flash');
+      void (cell as HTMLElement).offsetWidth; // force reflow
+      cell.classList.add('flash');
     } else {
-      cell.classList.remove('selected');
+      cell.classList.remove('selected', 'flash');
     }
   });
   // Re-render only the event list panel

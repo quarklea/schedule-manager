@@ -91,6 +91,17 @@ input[type="checkbox"] {
   outline: none;
 }
 
+/* Calendar cell selection flash animation */
+@keyframes cell-flash {
+  0%, 100% { background-color: transparent; }
+  10%, 30%, 50% { background-color: rgba(196, 169, 144, 0.25); }
+  20%, 40% { background-color: transparent; }
+}
+
+.cal-cell.flash {
+  animation: cell-flash 3s ease-in-out;
+}
+
 /* Selection color */
 ::selection {
   background: rgba(196, 169, 144, 0.3);
