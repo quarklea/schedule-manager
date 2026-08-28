@@ -199,9 +199,9 @@ function closeModal(): void {
 
 // --- Todo ---
 function refreshTodoPanel(): void {
-  const todoPanel = document.getElementById('todo-panel');
+  const todoPanel = document.getElementById('todo-drop-zone');
   if (!todoPanel) return;
-  todoPanel.innerHTML = renderTodoPanel();
+  todoPanel.outerHTML = renderTodoPanel();
   bindTodoEvents(handleAddTodo, handleToggleTodo, handleDeleteTodo);
   bindTodoDropZone(handleDropEventToTodo);
 }
