@@ -7,23 +7,19 @@ export function renderCalendar(year: number, month: number, selectedDate: string
   const todayStr = formatDateStr(now.getFullYear(), now.getMonth(), now.getDate());
   const weekdays = getWeekdayLabels();
 
-  // Previous month info
+  // Build a continuous view: prev month tail + current month + next month head
   const prevYear = month === 0 ? year - 1 : year;
   const prevMonth = month === 0 ? 11 : month - 1;
-  const prevDaysInMonth = getDaysInMonth(prevYear, prevMonth);
-  const firstDay = getFirstDayOfWeek(year, month); // 1=Mon ... 7=Sun
+  const nextYear = month === 11 ? year + 1 : year;
+  const nextMonth = month === 11 ? 0 : month + 1;
 
-  // Current month info
+  const prevDaysInMonth = getDaysInMonth(prevYear, prevMonth);
   const daysInMonth = getDaysInMonth(year, month);
+  const nextDaysInMonth = getDaysInMonth(nextYear, nextMonth);
+
   const eventCounts = getEventCountByDate(year, month);
   const prevEventCounts = getEventCountByDate(prevYear, prevMonth);
-
-  // Current week row (for highlighting)
-  let currentWeekRow = -1;
-  if (now.getFullYear() === year && now.getMonth() === month) {
-    const todayCol = getFirstDayOfWeek(year, month) + (now.getDate() - 1);
-    currentWeekRow = Math.floor(todayCol / 7);
-  }
+  const nextEventCounts = getEventCountByDate(nextYear, nextMonth);
 
   // Weekday header
   const weekdayHeader = weekdays
@@ -33,17 +29,17 @@ export function renderCalendar(year: number, month: number, selectedDate: string
     })
     .join('');
 
-  // Build cells: previous month trailing days + current month days + next month leading days
+  // Build all cells as one continuous grid
   let cells = '';
   let colIndex = 0;
 
-  // Previous month trailing days (dimmed)
+  // Previous month trailing days
+  const firstDay = getFirstDayOfWeek(year, month);
   for (let i = firstDay - 1; i >= 0; i--) {
     const day = prevDaysInMonth - i;
     const dateStr = formatDateStr(prevYear, prevMonth, day);
     const count = prevEventCounts.get(dateStr) ?? 0;
-    const rowIdx = Math.floor(colIndex / 7);
-    cells += buildDayCell(day, dateStr, true, count, false, false, colIndex % 7, rowIdx === currentWeekRow);
+    cells += buildDayCell(day, dateStr, true, count, false, false, colIndex % 7);
     colIndex++;
   }
 
@@ -53,43 +49,32 @@ export function renderCalendar(year: number, month: number, selectedDate: string
     const count = eventCounts.get(dateStr) ?? 0;
     const isSelected = dateStr === selectedDate;
     const isTodayCell = dateStr === todayStr;
-    const rowIdx = Math.floor(colIndex / 7);
-    cells += buildDayCell(day, dateStr, false, count, isSelected, isTodayCell, colIndex % 7, rowIdx === currentWeekRow);
+    cells += buildDayCell(day, dateStr, false, count, isSelected, isTodayCell, colIndex % 7);
     colIndex++;
   }
 
-  // Next month leading days (dimmed)
+  // Next month leading days (fill to complete last row)
   const totalCells = firstDay - 1 + daysInMonth;
   const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
-  const nextYear = month === 11 ? year + 1 : year;
-  const nextMonth = month === 11 ? 0 : month + 1;
   for (let day = 1; day <= remaining; day++) {
     const dateStr = formatDateStr(nextYear, nextMonth, day);
-    const rowIdx = Math.floor(colIndex / 7);
-    cells += buildDayCell(day, dateStr, true, 0, false, false, colIndex % 7, rowIdx === currentWeekRow);
+    const count = nextEventCounts.get(dateStr) ?? 0;
+    cells += buildDayCell(day, dateStr, true, count, false, false, colIndex % 7);
     colIndex++;
   }
 
-  // Month label (e.g., "09")
+  // Month label
   const monthLabel = String(month + 1).padStart(2, '0');
 
   return `
     <div class="flex flex-col h-full min-w-0 bg-[#1a1816]">
       <div id="cal-header" class="flex items-center justify-between px-5 py-3 border-b border-morandi-border/30">
-        <button id="prev-month" class="p-2 rounded-lg text-morandi-dim hover:text-morandi-muted hover:bg-morandi-surface/60 transition-colors duration-200">
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
-          </svg>
-        </button>
+        <div class="w-9"></div>
         <div class="text-center">
           <h2 id="current-month" class="text-xl font-bold text-morandi-text tracking-tight">${year}/${String(month + 1).padStart(2, '0')}</h2>
           <span class="text-xs text-morandi-dim">跨月视图</span>
         </div>
-        <button id="next-month" class="p-2 rounded-lg text-morandi-dim hover:text-morandi-muted hover:bg-morandi-surface/60 transition-colors duration-200">
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-          </svg>
-        </button>
+        <div class="w-9"></div>
       </div>
       <div id="calendar-container" class="flex-1 overflow-y-auto custom-scrollbar">
         <div class="grid grid-cols-7 border-b border-morandi-border/30 px-1">
@@ -98,7 +83,7 @@ export function renderCalendar(year: number, month: number, selectedDate: string
         <div class="grid grid-cols-7 auto-rows-fr px-1">
           ${cells}
         </div>
-        <div class="flex items-center px-5 py-3 mt-1">
+        <div class="flex items-center px-5 py-3">
           <span class="text-3xl font-bold text-morandi-muted/60 tracking-tight">${monthLabel}</span>
         </div>
       </div>
@@ -114,146 +99,134 @@ function buildDayCell(
   isSelected: boolean,
   isToday: boolean,
   colIndex: number,
-  isCurrentWeek: boolean,
 ): string {
   const colBg = colIndex % 2 === 1 ? 'bg-white/[0.02]' : '';
   const dimClass = isOtherMonth ? 'text-morandi-dim/40' : '';
-  const todayClass = isToday && !isOtherMonth ? 'text-morandi-rose font-bold' : '';
-  const selectedRing = isSelected ? 'ring-1 ring-morandi-accent/50' : '';
-  const weekBg = isCurrentWeek && !isSelected ? 'bg-morandi-accent/[0.04]' : '';
+  const todayClass = isToday ? 'text-morandi-rose font-bold' : '';
+  const selectedClass = isSelected ? 'bg-morandi-rose/20 ring-1 ring-morandi-rose/40' : '';
 
-  // Build dots (5 per row, max 5 rows = 25)
-  const dotCount = Math.min(eventCount, 25);
-  const rows = Math.ceil(dotCount / 5);
-  let dotsHtml = '';
-  if (dotCount > 0) {
-    for (let r = 0; r < rows; r++) {
-      const dotsInRow = Math.min(5, dotCount - r * 5);
-      dotsHtml += '<div class="flex justify-center gap-1">';
-      for (let d = 0; d < dotsInRow; d++) {
-        dotsHtml += '<div class="w-1.5 h-1.5 rounded-full bg-morandi-accent/70"></div>';
-      }
-      dotsHtml += '</div>';
-    }
-  }
+  const dots = Array.from({ length: Math.min(eventCount, 25) }, () =>
+    `<span class="w-1.5 h-1.5 rounded-full bg-morandi-rose inline-block"></span>`
+  ).join('');
 
   return `
-    <div
-      class="day-cell relative flex flex-col items-center justify-center py-2.5 cursor-pointer transition-colors duration-200 hover:bg-white/[0.04] ${colBg} ${weekBg} ${selectedRing}"
-      data-date="${dateStr}"
-    >
-      <span class="text-sm ${dimClass} ${todayClass}">${day}</span>
-      ${dotsHtml ? `<div class="mt-0.5 flex flex-col items-center gap-px">${dotsHtml}</div>` : ''}
+    <div class="cal-day-cell relative flex flex-col items-center justify-center min-h-[52px] cursor-pointer transition-colors duration-200 hover:bg-white/[0.04] ${colBg} ${selectedClass}"
+         data-date="${dateStr}" draggable="false">
+      <span class="absolute top-1 left-1.5 text-sm ${dimClass} ${todayClass}">${day}</span>
+      ${eventCount > 0 ? `<div class="flex flex-wrap justify-center gap-1 w-12 mt-auto mb-1">${dots}</div>` : ''}
     </div>
   `;
 }
 
 export function bindCalendarEvents(
-  year: number,
-  month: number,
-  onSelectDate: (dateStr: string) => void,
+  onDayClick: (dateStr: string) => void,
   onPrevMonth: () => void,
   onNextMonth: () => void,
-  onDropEvent: (eventId: string, newDate: string) => void,
+  onDropTodo: (dateStr: string, todoId: string) => void,
+  onDropEvent: (dateStr: string, eventId: string) => void,
 ): void {
-  const container = document.getElementById('calendar-container');
-  if (!container) return;
-
-  // Wheel scroll on entire calendar area
-  container.addEventListener('wheel', (e: WheelEvent) => {
-    e.preventDefault();
-    if (e.deltaY > 0) onNextMonth();
-    else if (e.deltaY < 0) onPrevMonth();
-  }, { passive: false });
-
   // Day cell clicks
-  container.querySelectorAll('.day-cell').forEach(cell => {
-    cell.addEventListener('click', () => {
-      const dateStr = cell.getAttribute('data-date');
-      if (dateStr) onSelectDate(dateStr);
+  document.querySelectorAll('.cal-day-cell').forEach(cell => {
+    const el = cell as HTMLElement;
+    el.addEventListener('click', (e: MouseEvent) => {
+      const dateStr = (e.currentTarget as HTMLElement).dataset.date;
+      if (dateStr) onDayClick(dateStr);
     });
 
-    // Drag over (for dropping todos/events)
-    cell.addEventListener('dragover', ((e: DragEvent) => {
-      e.preventDefault();
-      e.dataTransfer!.dropEffect = 'move';
-      cell.classList.add('ring-2', 'ring-morandi-rose/50');
-    }) as EventListener);
-
-    cell.addEventListener('dragleave', (() => {
-      cell.classList.remove('ring-2', 'ring-morandi-rose/50');
-    }) as EventListener);
-
-    cell.addEventListener('drop', ((e: DragEvent) => {
-      e.preventDefault();
-      cell.classList.remove('ring-2', 'ring-morandi-rose/50');
-      const eventId = e.dataTransfer?.getData('application/event');
-      const dateStr = cell.getAttribute('data-date');
-      if (eventId && dateStr) {
-        onDropEvent(eventId, dateStr);
+    // Drag over (for todo drops)
+    el.addEventListener('dragover', (e: DragEvent) => {
+      const types = e.dataTransfer?.types ?? [];
+      if (types.includes('text/plain') || types.includes('application/event')) {
+        e.preventDefault();
+        el.classList.add('ring-2', 'ring-morandi-rose/50');
       }
-    }) as EventListener);
+    });
+
+    el.addEventListener('dragleave', () => {
+      el.classList.remove('ring-2', 'ring-morandi-rose/50');
+    });
+
+    // Drop
+    el.addEventListener('drop', (e: DragEvent) => {
+      e.preventDefault();
+      el.classList.remove('ring-2', 'ring-morandi-rose/50');
+      const dateStr = (e.currentTarget as HTMLElement).dataset.date;
+      if (!dateStr) return;
+
+      const todoId = e.dataTransfer?.getData('text/plain');
+      const eventId = e.dataTransfer?.getData('application/event');
+      if (todoId) onDropTodo(dateStr, todoId);
+      else if (eventId) onDropEvent(dateStr, eventId);
+    });
   });
 
-  // Prev/Next buttons
-  const prevBtn = document.getElementById('prev-month');
-  const nextBtn = document.getElementById('next-month');
-  if (prevBtn) prevBtn.addEventListener('click', onPrevMonth);
-  if (nextBtn) nextBtn.addEventListener('click', onNextMonth);
+  // Wheel on calendar container to switch months
+  const container = document.getElementById('calendar-container');
+  if (container) {
+    container.addEventListener('wheel', (e: WheelEvent) => {
+      e.preventDefault();
+      if (e.deltaY > 0) onNextMonth();
+      else onPrevMonth();
+    }, { passive: false });
+  }
 }
 
 export function renderEventList(
   dateStr: string,
-  events: ScheduleEvent[],
+  selectedDate: string,
+  onAdd: (title: string) => void,
   onToggle: (id: string) => void,
   onEdit: (id: string) => void,
   onDelete: (id: string) => void,
-  onDragStartEvent: (eventId: string) => void,
-  onAdd: (title: string) => void,
+  onDragStartEvent: (e: DragEvent, id: string) => void,
 ): string {
-  const now = new Date(dateStr + 'T00:00:00');
+  const events = getEventsByDate(dateStr);
+  events.sort((a: ScheduleEvent, b: ScheduleEvent) => (a.time || '').localeCompare(b.time || ''));
+
+  const date = new Date(dateStr + 'T00:00:00');
   const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-  const monthNames = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
-  const weekdayLabel = weekdays[now.getDay()];
-  const monthLabel = monthNames[now.getMonth()];
-  const day = now.getDate();
+  const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+  const dateLabel = `${weekdays[date.getDay()]}，${months[date.getMonth()]}${date.getDate()}日`;
 
-  const sorted = [...events].sort((a: ScheduleEvent, b: ScheduleEvent) => (a.time || '').localeCompare(b.time || ''));
-
-  const eventsHtml = sorted.length === 0
-    ? '<div class="text-center py-10 text-morandi-dim text-sm">暂无日程</div>'
-    : sorted.map(e => `
-      <div class="event-item group flex items-center gap-3 px-4 py-3 rounded-xl bg-morandi-surface/30 border border-morandi-border/20 transition-all duration-200 hover:border-morandi-border/40 ${e.completed ? 'opacity-50' : ''}" draggable="true" data-event-id="${e.id}">
-        <button class="toggle-btn flex-shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all duration-200 ${e.completed ? 'bg-morandi-success border-morandi-success' : 'border-morandi-border hover:border-morandi-accent'}" data-id="${e.id}">
-          ${e.completed ? '<svg class="w-3 h-3 text-morandi-bg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
-        </button>
-        <span class="flex-1 text-sm text-morandi-text ${e.completed ? 'line-through text-morandi-dim' : ''}">${e.title}</span>
-        <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-          <button class="edit-btn p-1.5 rounded-lg text-morandi-dim hover:text-morandi-muted hover:bg-morandi-surface/60 transition-colors duration-200" data-id="${e.id}">
-            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-          </button>
-          <button class="delete-btn p-1.5 rounded-lg text-morandi-dim hover:text-morandi-delete hover:bg-morandi-delete/10 transition-colors duration-200" data-id="${e.id}">
-            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-          </button>
-        </div>
-      </div>
-    `).join('');
+  const eventCards = events.length === 0
+    ? '<div class="text-center text-morandi-dim py-10 text-sm">暂无日程</div>'
+    : events.map(ev => {
+        const doneClass = ev.completed ? 'line-through text-morandi-dim' : 'text-morandi-text';
+        return `
+          <div class="event-card flex items-center gap-3 p-3 rounded-xl bg-morandi-surface/50 border border-morandi-border/20 group transition-all duration-200 hover:border-morandi-rose/30 cursor-grab active:cursor-grabbing"
+               draggable="true" data-event-id="${ev.id}">
+            <button class="toggle-btn w-5 h-5 rounded-md border-2 flex-shrink-0 flex items-center justify-center transition-all duration-200 ${ev.completed ? 'bg-morandi-success border-morandi-success' : 'border-morandi-border hover:border-morandi-rose'}" data-id="${ev.id}">
+              ${ev.completed ? '<svg class="w-3 h-3 text-[#1a1816]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+            </button>
+            <span class="flex-1 text-sm ${doneClass}">${ev.title}</span>
+            <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <button class="edit-btn p-1.5 rounded-lg text-morandi-dim hover:text-morandi-muted hover:bg-white/5 transition-colors" data-id="${ev.id}">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+              </button>
+              <button class="delete-btn p-1.5 rounded-lg text-morandi-dim hover:text-morandi-delete hover:bg-white/5 transition-colors" data-id="${ev.id}">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
 
   return `
-    <div class="flex flex-col h-full min-w-0">
+    <div class="flex flex-col h-full min-w-0 bg-morandi-bg">
       <div class="flex items-center justify-between px-5 py-3 border-b border-morandi-border/30">
         <div>
-          <h3 class="text-sm font-semibold text-morandi-text">${weekdayLabel}，${monthLabel}${day}日</h3>
+          <h3 class="text-sm font-semibold text-morandi-text">${dateLabel}</h3>
           <p class="text-xs text-morandi-dim mt-0.5">${events.length} 项日程</p>
         </div>
       </div>
-      <div class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2">
-        ${eventsHtml}
+      <div id="event-list" class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2">
+        ${eventCards}
       </div>
-      <div class="px-3 pb-3 pt-2 border-t border-morandi-border/20">
-        <form id="add-event-form" class="flex gap-2">
-          <input type="text" id="add-event-input" placeholder="添加日程..." class="flex-1 px-3 py-2 rounded-lg bg-morandi-surface/50 border border-morandi-border/30 text-sm text-morandi-text placeholder-morandi-dim focus:outline-none focus:border-morandi-accent/50 transition-colors duration-200" />
-          <button type="submit" class="px-4 py-2 rounded-lg bg-morandi-accent/20 text-morandi-accent text-sm font-medium hover:bg-morandi-accent/30 transition-colors duration-200">添加</button>
+      <div class="p-3 border-t border-morandi-border/20">
+        <form id="event-add-form" class="flex gap-2">
+          <input type="text" id="event-title-input" placeholder="输入日程标题..."
+                 class="flex-1 bg-morandi-surface/50 border border-morandi-border/30 rounded-xl px-3.5 py-2.5 text-sm text-morandi-text placeholder-morandi-dim/60 focus:outline-none focus:border-morandi-rose/50 transition-colors" />
+          <button type="submit" class="px-4 py-2.5 bg-morandi-rose/20 text-morandi-rose rounded-xl text-sm font-medium hover:bg-morandi-rose/30 transition-colors flex-shrink-0">添加</button>
         </form>
       </div>
     </div>
@@ -261,57 +234,14 @@ export function renderEventList(
 }
 
 export function bindEventListEvents(
+  onAdd: (title: string) => void,
   onToggle: (id: string) => void,
   onEdit: (id: string) => void,
   onDelete: (id: string) => void,
-  onDragStartEvent: (eventId: string) => void,
-  onAdd: (title: string) => void,
+  onDragStartEvent: (e: DragEvent, id: string) => void,
 ): void {
-  // Toggle complete
-  document.querySelectorAll('.toggle-btn').forEach(btn => {
-    btn.addEventListener('click', (e: Event) => {
-      e.stopPropagation();
-      const id = (btn as HTMLElement).getAttribute('data-id');
-      if (id) onToggle(id);
-    });
-  });
-
-  // Edit
-  document.querySelectorAll('.edit-btn').forEach(btn => {
-    btn.addEventListener('click', (e: Event) => {
-      e.stopPropagation();
-      const id = (btn as HTMLElement).getAttribute('data-id');
-      if (id) onEdit(id);
-    });
-  });
-
-  // Delete
-  document.querySelectorAll('.delete-btn').forEach(btn => {
-    btn.addEventListener('click', (e: Event) => {
-      e.stopPropagation();
-      const id = (btn as HTMLElement).getAttribute('data-id');
-      if (id) onDelete(id);
-    });
-  });
-
-  // Drag start (event → calendar or todo panel)
-  document.querySelectorAll('.event-item').forEach(item => {
-    item.addEventListener('dragstart', ((e: DragEvent) => {
-      const eventId = (item as HTMLElement).getAttribute('data-event-id');
-      if (eventId) {
-        e.dataTransfer?.setData('application/event', eventId);
-        e.dataTransfer!.effectAllowed = 'move';
-        onDragStartEvent(eventId);
-      }
-    }) as EventListener);
-    item.addEventListener('dragend', (() => {
-      item.classList.remove('opacity-40');
-    }) as EventListener);
-  });
-
-  // Add event form
-  const form = document.getElementById('add-event-form');
-  const input = document.getElementById('add-event-input') as HTMLInputElement | null;
+  const form = document.getElementById('event-add-form') as HTMLFormElement | null;
+  const input = document.getElementById('event-title-input') as HTMLInputElement | null;
   if (form && input) {
     form.addEventListener('submit', (e: Event) => {
       e.preventDefault();
@@ -322,4 +252,37 @@ export function bindEventListEvents(
       }
     });
   }
+
+  document.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = (btn as HTMLElement).dataset.id;
+      if (id) onToggle(id);
+    });
+  });
+
+  document.querySelectorAll('.edit-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = (btn as HTMLElement).dataset.id;
+      if (id) onEdit(id);
+    });
+  });
+
+  document.querySelectorAll('.delete-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = (btn as HTMLElement).dataset.id;
+      if (id) onDelete(id);
+    });
+  });
+
+  // Drag start for schedule events
+  document.querySelectorAll('.event-card').forEach(card => {
+    const el = card as HTMLElement;
+    el.addEventListener('dragstart', (e: DragEvent) => {
+      const id = el.dataset.eventId;
+      if (id) onDragStartEvent(e, id);
+    });
+    el.addEventListener('dragend', () => {
+      el.classList.remove('opacity-40');
+    });
+  });
 }

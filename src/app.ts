@@ -50,7 +50,7 @@ function render(): void {
             ${renderCalendar(state.year, state.month, state.selectedDate)}
           </div>
           <div class="h-1/2 min-h-0">
-            ${renderEventList(state.selectedDate, getEventsByDate(state.selectedDate), handleToggle, handleEdit, handleDelete, handleEventToTodo, handleAddEvent)}
+            ${renderEventList(state.selectedDate, state.selectedDate, handleAddEvent, handleToggle, handleEdit, handleDelete, handleDragStartEvent)}
           </div>
         </div>
         <div class="w-1/2 min-h-0">
@@ -62,8 +62,8 @@ function render(): void {
   `;
 
   bindHeaderEvents(goCalendar, goStats);
-  bindCalendarEvents(state.year, state.month, selectDate, prevMonth, nextMonth, handleDropEvent);
-  bindEventListEvents(handleToggle, handleEdit, handleDelete, handleEventToTodo, handleAddEvent);
+  bindCalendarEvents(selectDate, prevMonth, nextMonth, handleDropTodo, handleDropEvent);
+  bindEventListEvents(handleAddEvent, handleToggle, handleEdit, handleDelete, handleDragStartEvent);
   bindTodoEvents(handleAddTodo, handleToggleTodo, handleDeleteTodo);
   bindTodoDropZone(handleDropEventToTodo);
 
@@ -210,6 +210,12 @@ function handleDropEventToTodo(eventId: string): void {
     deleteEvent(eventId);
     render();
   }
+}
+
+function handleDragStartEvent(e: DragEvent, id: string): void {
+  e.dataTransfer?.setData('application/event', id);
+  e.dataTransfer!.effectAllowed = 'move';
+  (e.target as HTMLElement).classList.add('opacity-40');
 }
 
 function handleDropTodo(date: string, todoId: string): void {
