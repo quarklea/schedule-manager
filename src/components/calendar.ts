@@ -143,9 +143,10 @@ export function bindCalendarEvents(
   onDropEvent: (date: string, eventId: string) => void,
   onAddEvent: (title: string) => void,
 ): void {
-  // Scroll to current month block
+  // Scroll to current month block only on initial load
   const container = document.getElementById('calendar-container');
-  if (container) {
+  if (container && !container.dataset.scrolled) {
+    container.dataset.scrolled = 'true';
     const monthBlocks = container.querySelectorAll('.month-block');
     const currentBlock = monthBlocks[3]; // 4th block is current month (index 3)
     if (currentBlock) {
