@@ -2,9 +2,12 @@
   "name": "projects",
   "version": "1.0.0",
   "description": "Vanilla TypeScript application with Express + Vite (HTML + CSS + TS + Node API)",
+  "main": "electron/main.cjs",
   "scripts": {
     "build": "bash ./scripts/build.sh",
     "dev": "bash ./scripts/dev.sh",
+    "dist:win": "vite build && electron-builder --win nsis",
+    "dist:win:dir": "vite build && electron-builder --win --dir",
     "preinstall": "npx only-allow pnpm",
     "lint": "eslint",
     "lint:build": "eslint . --quiet",
@@ -23,6 +26,8 @@
     "@types/node": "^22.10.5",
     "autoprefixer": "^10.4.20",
     "coze-coding-dev-sdk": "^0.7.26",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
     "esbuild": "^0.24.2",
     "eslint": "^9",
     "eslint-plugin-import": "^2.32.0",
@@ -42,9 +47,44 @@
     "pnpm": ">=9.0.0"
   },
   "pnpm": {
+    "onlyBuiltDependencies": [
+      "electron"
+    ],
     "overrides": {
       "esbuild": "^0.27.2",
       "is-generator-function": "1.0.10"
+    }
+  },
+  "build": {
+    "appId": "com.schedule.manager",
+    "productName": "日程管理",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json",
+      "!node_modules/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "日程管理",
+      "artifactName": "Schedule-Manager-Setup-${version}.${ext}"
     }
   }
 }
